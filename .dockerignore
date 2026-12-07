@@ -1,0 +1,19 @@
+# Segredos e configuração local: nunca entram na imagem
+.env
+.env.*
+!.env.example
+
+# Artefatos e arquivos de IDE
+target/
+.idea/
+*.iml
+.vscode/
+.DS_Store
+
+# Não são necessários para gerar a imagem
+.git/
+.github/
+docs/
+src/test/
+*.md
+*.log
