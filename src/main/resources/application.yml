@@ -1,0 +1,117 @@
+spring:
+  application:
+    name: fintrack
+  config:
+    import: optional:file:.env[.properties]
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${POSTGRES_PORT:5432}/${POSTGRES_DB}
+    username: ${POSTGRES_USER}
+    password: ${POSTGRES_PASSWORD}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      timeout: 500ms
+      connect-timeout: 500ms
+  mail:
+    host: ${MAIL_HOST:localhost}
+    port: ${MAILPIT_SMTP_PORT:1025}
+    properties:
+      mail:
+        smtp:
+          connectiontimeout: 5000
+          timeout: 5000
+          writetimeout: 5000
+  task:
+    scheduling:
+      pool:
+        size: 3
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: when-authorized
+  health:
+    mail:
+      enabled: false
+
+fintrack:
+  provedores:
+    brapi:
+      base-url: https://brapi.dev
+      token: ${BRAPI_TOKEN}
+      timeout: 5s
+    awesome-api:
+      base-url: https://economia.awesomeapi.com.br
+      timeout: 5s
+    bcb:
+      base-url: https://olinda.bcb.gov.br
+      timeout: 5s
+  resiliencia:
+    tentativas:
+      maximo: 3
+      espera-inicial: 300ms
+    disjuntor:
+      taxa-falha: 50
+      tamanho-janela: 10
+      chamadas-minimas: 5
+      espera-aberto: 60s
+  cache:
+    ttl-acao-pregao: 5m
+    ttl-acao-fora-pregao: 1h
+    ttl-moeda: 1m
+  coleta:
+    habilitada: true
+    cron: "0 0/30 10-18 * * MON-FRI"
+    janela-inicio: "10:00"
+    janela-fim: "18:30"
+    intervalo-entre-requisicoes: 2s
+    max-ativos-por-ciclo: 20
+    feriados:
+      - "2026-01-01"
+      - "2026-02-16"
+      - "2026-02-17"
+      - "2026-04-03"
+      - "2026-04-21"
+      - "2026-05-01"
+      - "2026-06-04"
+      - "2026-09-07"
+      - "2026-10-12"
+      - "2026-11-02"
+      - "2026-11-20"
+      - "2026-12-24"
+      - "2026-12-25"
+      - "2026-12-31"
+  painel:
+    ativos-iniciais:
+      - PETR4
+      - VALE3
+      - ITUB4
+      - BBDC4
+      - BBAS3
+      - WEGE3
+      - MGLU3
+      - HGLG11
+    max-ativos: 12
+    dias-da-serie: 30
+    ttl-serie: 12h
+    max-conexoes: 100
+  seguranca:
+    jwt:
+      segredo: ${JWT_SECRET}
+      expiracao: 1h
+      emissor: fintrack
+  alertas:
+    habilitada: true
+    cron: "0 * * * * *"
+    max-por-usuario: 20
+    idade-maxima-da-cotacao: 5d
+    remetente: alertas@fintrack.local
