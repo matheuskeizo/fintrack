@@ -1,0 +1,9 @@
+{
+  "name": "fintrack-front-testes",
+  "private": true,
+  "type": "module",
+  "description": "Só configura os testes do front-end (Node 20 ou superior). Não há dependências.",
+  "scripts": {
+    "test": "node --test src/test/js/*.test.mjs"
+  }
+}
