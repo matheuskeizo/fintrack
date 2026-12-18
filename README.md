@@ -1,8 +1,6 @@
 # FinTrack API
 
-[![CI](https://github.com/SEU-USUARIO/fintrack-api/actions/workflows/ci.yml/badge.svg)](https://github.com/SEU-USUARIO/fintrack-api/actions/workflows/ci.yml)
-
-API REST de cotações e carteira de investimentos, feita para estudar Java e Spring Boot. Ela busca cotações de ações, FIIs e dólar em APIs gratuitas, guarda um histórico próprio, deixa cada usuário registrar compras e vendas e acompanhar a carteira, e manda um e-mail quando um preço chega no valor que a pessoa definiu.
+API REST de cotações e carteira de investimentos, feita em Java e Spring Boot. Ela busca cotações de ações, FIIs e dólar em APIs gratuitas, guarda um histórico próprio, deixa cada usuário registrar compras e vendas e acompanhar a carteira, e manda um e-mail quando um preço chega no valor que a pessoa definiu.
 
 > Projeto de estudo, sem fins comerciais. Os dados vêm de APIs gratuitas de terceiros, podem ter atraso ou erro e **não constituem recomendação de investimento**.
 
