@@ -1,5 +1,3 @@
-// formatação e leitura de números e datas (funções puras, testadas em formatacao.test.mjs)
-
 const FUSO = 'America/Sao_Paulo';
 const LOCALE = 'pt-BR';
 export const TRACO = '—';
@@ -13,7 +11,6 @@ function formatadorDeNumero(chave, opcoes) {
   return formatadores.get(chave);
 }
 
-// 1234.5 -> "R$ 1.234,50"; em dólar: formatarMoeda(5, 'USD') -> "US$ 5,00"
 export function formatarMoeda(valor, moeda = 'BRL', { casas = 2 } = {}) {
   if (!Number.isFinite(valor)) {
     return TRACO;
@@ -27,7 +24,6 @@ export function formatarMoeda(valor, moeda = 'BRL', { casas = 2 } = {}) {
   }).format(valor);
 }
 
-// 1234.5 -> "1.234,50"
 export function formatarNumero(valor, casas = 2) {
   if (!Number.isFinite(valor)) {
     return TRACO;
@@ -39,7 +35,6 @@ export function formatarNumero(valor, casas = 2) {
   }).format(valor);
 }
 
-// 14.2857 -> "14,29%"; com { sinal: true } positivo ganha "+"
 export function formatarPercentual(valor, { sinal = false } = {}) {
   if (!Number.isFinite(valor)) {
     return TRACO;
@@ -52,7 +47,6 @@ export function formatarPercentual(valor, { sinal = false } = {}) {
   return `${texto}%`;
 }
 
-// 1234567 -> "1.234.567"
 export function formatarVolume(valor) {
   if (!Number.isFinite(valor)) {
     return TRACO;
@@ -68,7 +62,6 @@ function partesDaData(data, opcoes) {
   return partes;
 }
 
-// "2026-11-25T17:30:00Z" -> "25/11/2026 14:30" (horário de Brasília)
 export function formatarDataHora(instante) {
   const data = new Date(instante);
   if (instante === null || instante === undefined || Number.isNaN(data.getTime())) {
@@ -80,7 +73,7 @@ export function formatarDataHora(instante) {
   return `${p.day}/${p.month}/${p.year} ${p.hour}:${p.minute}`;
 }
 
-// "2026-11-20" -> "20/11/2026"; não passa por Date pra não andar um dia por causa do fuso
+// não passa por Date pra não andar um dia por causa do fuso
 export function formatarData(dataIso) {
   const encontrado = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dataIso ?? ''));
   return encontrado ? `${encontrado[3]}/${encontrado[2]}/${encontrado[1]}` : TRACO;
@@ -91,14 +84,12 @@ const MESES = [
   'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro',
 ];
 
-// "2026-11" -> "novembro de 2026" (nomes fixos, sem depender do navegador)
 export function formatarMes(mesIso) {
   const encontrado = /^(\d{4})-(\d{2})$/.exec(String(mesIso ?? ''));
   const indice = encontrado ? Number(encontrado[2]) - 1 : -1;
   return indice >= 0 && indice < MESES.length ? `${MESES[indice]} de ${encontrado[1]}` : TRACO;
 }
 
-// hoje em Brasília, AAAA-MM-DD (o que o campo de data e a API usam)
 export function hojeEmSaoPaulo(agora = new Date()) {
   const p = partesDaData(agora, { day: '2-digit', month: '2-digit', year: 'numeric' });
   return `${p.year}-${p.month}-${p.day}`;
@@ -112,19 +103,17 @@ function lerDecimal(texto, { casas, inteiros }) {
   return Number(limpo);
 }
 
-// lê decimal positivo digitado em português ("38,50" ou "38.5"). Recusa milhar ("1.234,56") de propósito.
-// Devolve null se for inválido, zero ou grande/preciso demais pra API
+// recusa separador de milhar ("1.234,56") de propósito
 export function converterDecimalPositivo(texto, { casas = 4, inteiros = 9 } = {}) {
   const numero = lerDecimal(texto, { casas, inteiros });
   return numero !== null && numero > 0 ? numero : null;
 }
 
-// igual ao de cima, mas aceita zero (taxas). Texto vazio é inválido: trate antes
 export function converterDecimalNaoNegativo(texto, { casas = 4, inteiros = 9 } = {}) {
   return lerDecimal(texto, { casas, inteiros });
 }
 
-// inteiro positivo, até 1 bilhão (limite da API)
+// 1 bilhão é o limite da API
 export function converterInteiroPositivo(texto) {
   const limpo = String(texto ?? '').trim();
   if (!/^\d{1,10}$/.test(limpo)) {
@@ -134,12 +123,11 @@ export function converterInteiroPositivo(texto) {
   return numero >= 1 && numero <= 1_000_000_000 ? numero : null;
 }
 
-// " petr4 " -> "PETR4"
 export function normalizarTicker(texto) {
   return String(texto ?? '').trim().toUpperCase();
 }
 
-// mesmo formato da API: 4 caracteres (começa com letra) + 1 ou 2 dígitos
+// mesma regra da API
 export function tickerValido(ticker) {
   return /^[A-Z][A-Z0-9]{3}[0-9]{1,2}$/.test(ticker);
 }

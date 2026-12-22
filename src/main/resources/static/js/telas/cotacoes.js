@@ -1,6 +1,3 @@
-// Tela "Cotações": dólar, consulta de um ativo, variação por período e histórico em gráfico.
-// É pública: funciona sem login (a API de cotações também é pública).
-
 import { descreverErro } from '../api.js';
 import { aviso, campo, linhaDeDado, mostrarAviso, ocupar, selo, seletor, variacaoEmTexto } from '../componentes.js';
 import { acrescentar, el, limpar } from '../dom.js';

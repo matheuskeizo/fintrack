@@ -1,12 +1,9 @@
-// lógica do painel (carrossel + WebSocket) que não depende da tela; testada em Node (painel.test.mjs)
-
 import { sentidoDaVariacao } from './formatacao.js';
 
 export const CAMINHO_DO_SOCKET = '/ws/cotacoes';
 
-// de quanto em quanto tempo o carrossel avança sozinho
 export const INTERVALO_DO_CARROSSEL_MS = 6000;
-// depois de uma cotação nova espera um pouco antes de rebuscar o painel (a coleta traz vários ativos em sequência)
+// a coleta traz vários ativos em sequência: espera juntar antes de rebuscar o painel
 export const ATRASO_DA_ATUALIZACAO_MS = 3000;
 
 export const ESPERA_BASE_MS = 1000;
@@ -14,10 +11,9 @@ export const ESPERA_MAXIMA_MS = 30_000;
 // o servidor manda PULSO a cada 25 s; sem mensagem por esse tempo a conexão é considerada morta
 export const LIMITE_SEM_SINAL_MS = 70_000;
 
-// distância entre os cartões em px (a mesma do CSS: 1rem)
+// mesmo valor do gap no CSS (1rem)
 export const LACUNA_DOS_CARTOES_PX = 16;
 
-// http vira ws, https vira wss; null se a página não for http/https (ex.: aberta como arquivo)
 export function urlDoSocket(enderecoDaPagina) {
   try {
     const url = new URL(CAMINHO_DO_SOCKET, enderecoDaPagina);
@@ -31,8 +27,7 @@ export function urlDoSocket(enderecoDaPagina) {
   }
 }
 
-// espera da reconexão: dobra a cada falha (1 s, 2 s, 4 s...) até 30 s, com até 20% a menos de sorteio
-// pra vários navegadores não voltarem todos juntos
+// o sorteio de até 20% evita que todos os navegadores voltem juntos
 export function proximaEspera(tentativa, { base = ESPERA_BASE_MS, maximo = ESPERA_MAXIMA_MS, aleatorio = Math.random } = {}) {
   const expoente = Math.min(Math.max(0, Math.trunc(Number(tentativa)) || 0), 20);
   const bruta = Math.min(maximo, base * 2 ** expoente);
@@ -46,15 +41,12 @@ const STATUS_DA_CONEXAO = {
   indisponivel: { texto: 'Atualização automática indisponível', tipo: 'desligado' },
 };
 
-// texto e tipo do indicador de conexão
 export function descreverStatus(status) {
   return STATUS_DA_CONEXAO[status] ?? STATUS_DA_CONEXAO.indisponivel;
 }
 
-// mantém o WebSocket aberto e reconecta sozinho quando cai.
-// estados: conectando -> conectado; se cair, reconectando (espera crescente); indisponivel se o navegador não tem WebSocket.
-// criarSocket devolve null se não houver suporte; aoCotacao recebe cada mensagem COTACAO;
-// aoReconectar roda quando a conexão volta (pode ter perdido cotação)
+// criarSocket devolve null se o navegador não tem WebSocket;
+// aoReconectar existe porque pode ter passado cotação enquanto a conexão estava fora
 export function criarConexao({
   criarSocket,
   aoStatus = () => {},
@@ -97,7 +89,7 @@ export function criarConexao({
   function vigiarSinal(alvo) {
     cancelar(temporizadorDoSinal);
     temporizadorDoSinal = agendar(() => {
-      // conexão "meio aberta" (rede caiu sem avisar): não espera o navegador perceber, troca por uma nova
+      // a rede pode cair sem o navegador perceber
       if (socket === alvo) {
         tratarQueda(alvo);
       }
@@ -152,7 +144,7 @@ export function criarConexao({
       return;
     }
     if (!novo) {
-      mudarStatus('indisponivel'); // sem WebSocket no navegador: tentar de novo não adianta
+      mudarStatus('indisponivel');
       return;
     }
     socket = novo;
@@ -191,7 +183,6 @@ export function criarConexao({
       mudarStatus('conectando');
       conectar();
     },
-    // tenta agora, sem esperar (a pessoa voltou à aba ou a internet voltou)
     reconectarAgora() {
       if (encerrada || temporizadorDaTentativa === null) {
         return;
@@ -212,9 +203,7 @@ export function criarConexao({
   };
 }
 
-// aplica a cotação recebida sem mexer na lista original; só troca preço, variação, volume e horário
-// (estatística e gráfico vêm na próxima busca). acao: 'atualizado', 'desconhecido' (ativo fora do painel:
-// rebuscar) ou 'ignorado' (dólar, ou cotação igual/mais velha que a do cartão)
+// estatísticas e gráfico só mudam na próxima busca do painel
 export function aplicarCotacao(ativos, cotacao) {
   if (cotacao?.tipo === 'MOEDA') {
     return { ativos, acao: 'ignorado' };
@@ -228,7 +217,7 @@ export function aplicarCotacao(ativos, cotacao) {
   const mostrada = new Date(atual.cotadoEm).getTime();
   if (Number.isFinite(maisNova) && Number.isFinite(mostrada)
     && (maisNova < mostrada || (maisNova === mostrada && cotacao.preco === atual.preco))) {
-    return { ativos, acao: 'ignorado' }; // mais velha, ou igual à que o cartão já mostra: nada a trocar nem a buscar
+    return { ativos, acao: 'ignorado' };
   }
   const atualizado = {
     ...atual,
@@ -243,7 +232,7 @@ export function aplicarCotacao(ativos, cotacao) {
   return { ativos: copia, acao: 'atualizado', indice, sentido: sentidoDaVariacao(cotacao.preco - atual.preco) };
 }
 
-// quantos cartões cabem inteiros na área visível (mínimo 1); passo = largura do cartão + lacuna
+// passo = largura do cartão + lacuna
 export function quantidadeVisivel({ larguraVisivel, passo, total, lacuna = LACUNA_DOS_CARTOES_PX }) {
   if (!(passo > 0) || !(total > 0)) {
     return 1;
@@ -251,7 +240,6 @@ export function quantidadeVisivel({ larguraVisivel, passo, total, lacuna = LACUN
   return Math.min(total, Math.max(1, Math.floor((larguraVisivel + lacuna) / passo)));
 }
 
-// maior índice que pode ficar na ponta esquerda (depois dele a rolagem não anda mais)
 export function indiceMaximo({ total, larguraVisivel, passo, lacuna = LACUNA_DOS_CARTOES_PX }) {
   if (!(total > 0)) {
     return 0;
@@ -259,7 +247,6 @@ export function indiceMaximo({ total, larguraVisivel, passo, lacuna = LACUNA_DOS
   return Math.max(0, total - quantidadeVisivel({ larguraVisivel, passo, total, lacuna }));
 }
 
-// índice do cartão na ponta esquerda, pela posição da rolagem
 export function indiceDoCartao({ rolagem, passo, maximo }) {
   if (!(passo > 0) || !(maximo > 0)) {
     return 0;
@@ -267,7 +254,6 @@ export function indiceDoCartao({ rolagem, passo, maximo }) {
   return Math.min(maximo, Math.max(0, Math.round(rolagem / passo)));
 }
 
-// próximo (+1) ou anterior (-1), dando a volta nas pontas
 export function proximoIndice({ atual, maximo, sentido }) {
   if (!(maximo > 0)) {
     return 0;
@@ -279,7 +265,6 @@ export function proximoIndice({ atual, maximo, sentido }) {
   return alvo < 0 ? maximo : alvo;
 }
 
-// "3–5 de 8" (ou "3 de 8" quando só um cartão aparece)
 export function descreverPosicao({ indice, visiveis, total }) {
   if (!(total > 0)) {
     return '';
@@ -289,7 +274,6 @@ export function descreverPosicao({ indice, visiveis, total }) {
   return primeiro >= ultimo ? `${primeiro} de ${total}` : `${primeiro}–${ultimo} de ${total}`;
 }
 
-// só gira sozinho se ninguém pausou, ninguém está usando e a aba está à vista
 export function deveAvancarSozinho({ pausadoPelaPessoa, pausadoPorInteracao, abaVisivel, maximo }) {
   return !pausadoPelaPessoa && !pausadoPorInteracao && abaVisivel === true && maximo > 0;
 }

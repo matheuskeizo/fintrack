@@ -1,7 +1,3 @@
-// painel "Ativos em destaque": carrossel de cartões no topo de Cotações. Vem de GET /cotacoes/painel; depois o
-// WebSocket (/ws/cotacoes) avisa quando chega cotação nova. As cotações têm ~30 min de atraso (brapi grátis).
-// A lógica sem tela (reconexão, índices, aplicar cotação) está em ../painel.js, com testes em Node.
-
 import { descreverErro } from '../api.js';
 import { aviso, linhaDeDado, mostrarAviso, selo, variacaoEmTexto } from '../componentes.js';
 import { acrescentar, el, limpar } from '../dom.js';
@@ -37,7 +33,6 @@ function descricaoDoGrafico(ativo, serie) {
     + `de ${formatarMoeda(primeiro.fechamento)} para ${formatarMoeda(ultimo.fechamento)}.`;
 }
 
-// o cartão pisca uma vez quando o preço muda por cotação ao vivo (só reforço: o ▲/▼ e o percentual dizem o mesmo)
 function cartaoDoAtivo(ativo, aoEscolher, sentidoDoPiscar = null) {
   const estatisticas = ativo.estatisticas ?? {};
   const serie = Array.isArray(ativo.serie) ? ativo.serie : [];
@@ -81,7 +76,7 @@ function cartaoDoAtivo(ativo, aoEscolher, sentidoDoPiscar = null) {
     }));
 }
 
-// monta o painel em `raiz` e devolve a função que desmonta (fecha o WebSocket e cancela os timers)
+// devolve a função que fecha o WebSocket e cancela os timers
 export function montarPainel({ raiz, api, aoEscolher = () => {} }) {
   let montada = true;
   let ativos = [];

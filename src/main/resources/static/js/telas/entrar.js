@@ -1,5 +1,3 @@
-// Tela de acesso: entrar ou criar conta.
-
 import { descreverErro } from '../api.js';
 import { campo, mostrarAviso, ocupar } from '../componentes.js';
 import { acrescentar, el } from '../dom.js';

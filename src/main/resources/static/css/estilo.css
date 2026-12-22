@@ -1,5 +1,3 @@
-/* estilos do front: sem framework, sem fonte externa; cores em variáveis (:root) pro tema claro/escuro */
-
 :root {
   --topo: #12304f;
   --topo-texto: #ffffff;
@@ -281,7 +279,6 @@ main:focus { outline: none; }
 .sparkline-ponto { fill: transparent; stroke: none; }
 .sparkline-ponto:hover { fill: currentColor; fill-opacity: .35; }
 
-/* pisca uma vez quando chega cotação nova pelo WebSocket */
 @keyframes piscar {
   from { box-shadow: 0 0 0 4px var(--cor-do-piscar); }
   to { box-shadow: 0 0 0 0 transparent; }

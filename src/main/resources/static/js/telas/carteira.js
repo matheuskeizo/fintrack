@@ -1,5 +1,3 @@
-// Tela "Carteira" (exige login): resumo em reais ou dólares, posições e registro de transações.
-
 import { descreverErro, SESSAO_EXPIRADA } from '../api.js';
 import {
   aviso, camposDaTransacao, cartaoMetrica, celulaDeLucro, mostrarAviso, ocupar, paginador, selo,

@@ -1,5 +1,3 @@
-// componentes de tela reaproveitados: aviso, selo, cartão, campos de formulário e paginação
-
 import { acrescentar, el, limpar } from './dom.js';
 import {
   formatarMoeda, formatarPercentual, hojeEmSaoPaulo, sentidoDaVariacao, SIMBOLO_DO_SENTIDO, TRACO,
@@ -71,7 +69,6 @@ export function seletor({ id, rotulo, opcoes, selecionado }) {
   return { raiz: el('div', { classe: 'campo' }, el('label', { for: id, texto: rotulo }), entrada), entrada };
 }
 
-// campos de compra/venda, usados para registrar (Carteira) e para corrigir (Histórico, com o ticker travado)
 export function camposDaTransacao(prefixo, inicial = null) {
   const campoTicker = campo({
     id: `${prefixo}-ticker`, rotulo: 'Ticker', maxlength: 20, autocomplete: 'off', autocapitalize: 'characters',
@@ -135,7 +132,7 @@ export function paginador({ pagina, totalPaginas, aoMudar }) {
     }));
 }
 
-// evita clique duplo e mostra que está enviando
+// evita clique duplo
 export function ocupar(botao, ocupado, textoOcupado = 'Aguarde…') {
   if (ocupado) {
     botao.dataset.textoOriginal = botao.textContent;

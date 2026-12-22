@@ -4,7 +4,7 @@
 
 API REST de cotações e carteira de investimentos, feita em Java e Spring Boot. Ela busca cotações de ações, FIIs e dólar em APIs gratuitas, guarda um histórico próprio, deixa cada usuário registrar compras e vendas e acompanhar a carteira, e manda um e-mail quando um preço chega no valor que a pessoa definiu.
 
-> Projeto de estudo, sem fins comerciais. Os dados vêm de APIs gratuitas de terceiros, podem ter atraso ou erro e **não constituem recomendação de investimento**.
+Projeto de estudo, sem fins comerciais. Os dados vêm de APIs gratuitas, podem ter atraso ou erro e não são recomendação de investimento.
 
 ![Painel de cotações](docs/img/cotacoes.png)
 
@@ -102,11 +102,10 @@ Mais detalhes: [como funciona por dentro](docs/como-funciona.md), [endpoints e c
 
 ## Decisões
 
-- **Monólito modular** em vez de microsserviços: é um projeto de uma pessoa só, e um processo é simples de rodar e depurar.
-- **Testes de integração com Postgres real**, não H2, porque `CHECK`, índice parcial e `TIMESTAMPTZ` se comportam diferente.
-- **Cotação desatualizada em vez de erro**: o último preço conhecido, avisado como `desatualizada`, ajuda mais que um 503.
-- **Retry só para falha transitória**, circuit breaker por provedor: repetir erro definitivo (token inválido, limite de uso) só piora.
-- **Alertas leem o banco**, sem chamar API: a avaliação por minuto não gasta cota.
+- Fiz um monólito dividido por assunto. Para um projeto de uma pessoa só, microsserviço seria trabalho à toa.
+- Os testes de integração usam Postgres e não H2, porque `CHECK`, índice parcial e `TIMESTAMPTZ` se comportam diferente nos dois.
+- O retry só vale para falha passageira. Repetir a chamada com token inválido ou cota estourada só piora.
+- Os alertas são avaliados todo minuto, então leem a última cotação do banco em vez de gastar a cota da brapi.
 
 ## Testes
 
@@ -116,9 +115,7 @@ Mais detalhes: [como funciona por dentro](docs/como-funciona.md), [endpoints e c
 | `mvn verify` | os unitários e os de integração (`*IT`) | sim |
 | `node --test src/test/js/*.test.mjs` | testes do front (Node 20+) | não |
 
-Os `*IT` sobem a aplicação inteira contra Postgres, Redis e Mailpit reais (Testcontainers) e usam WireMock no lugar da brapi, da AwesomeAPI e do Banco Central, então não acessam a internet nem gastam a cota da brapi. Cobrem migrações, cadastro e login, cotação com cache e falha de provedor, o fluxo da carteira, alertas de ponta a ponta (com o e-mail chegando no Mailpit), o painel, o WebSocket e o Swagger.
-
-O `FrontEndEstaticoTest` lê os arquivos do front e falha se alguém usar `innerHTML`, `localStorage`, script ou estilo dentro do HTML, endereço externo ou um `import` de arquivo que não existe. O CI (`.github/workflows/ci.yml`) roda os testes do front, o `mvn verify` e o build da imagem a cada push.
+Os `*IT` sobem a aplicação com Postgres, Redis e Mailpit em containers e trocam as APIs externas por WireMock, então não gastam a cota da brapi. O CI roda tudo isso e o build da imagem a cada push.
 
 ## Uso de IA
 

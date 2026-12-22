@@ -1,5 +1,3 @@
-// regras de apresentação da estimativa de imposto: escolhe o texto de cada mês (o cálculo é da API)
-
 import { formatarMoeda } from './formatacao.js';
 
 const MODALIDADES = [['acoes', 'Ações'], ['fiis', 'FIIs']];

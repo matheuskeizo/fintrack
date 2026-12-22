@@ -1,5 +1,4 @@
-// monta a tela sem escrever HTML dentro do JS. Texto vindo da API nunca é interpretado como HTML:
-// tudo é createElement + textContent, então um "<script>" vira texto comum (evita XSS)
+// só createElement e textContent: texto da API nunca vira HTML (XSS)
 
 const NAMESPACE_SVG = 'http://www.w3.org/2000/svg';
 
@@ -56,8 +55,7 @@ export function elSvg(tag, atributos = {}, ...filhos) {
   return no;
 }
 
-// igual ao el(): ignora null/undefined/false, aceita lista e trata texto como texto.
-// Use no lugar de elemento.append, que escreveria "false" ou "null" na tela
+// elemento.append escreveria "false" ou "null" na tela
 export function acrescentar(no, ...filhos) {
   anexar(no, filhos);
 }

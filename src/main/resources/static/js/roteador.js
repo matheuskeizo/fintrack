@@ -1,4 +1,4 @@
-// rotas pelo "#" da URL (#/carteira): a página é uma só, então o servidor não precisa conhecer as rotas e o F5 funciona
+// rotas no "#" pra o F5 funcionar sem o servidor conhecer as rotas
 
 export function analisarHash(hash) {
   const texto = String(hash ?? '').replace(/^#\/?/, '');
@@ -18,8 +18,6 @@ export const ROTA_PADRAO = 'cotacoes';
 export const ROTA_DE_LOGIN = 'entrar';
 export const ROTA_APOS_LOGIN = 'carteira';
 
-// rota desconhecida vai pra padrão; protegida sem login vai pro login (guardando o destino);
-// quem já entrou e abre o login vai pra carteira
 export function decidirRota({ nome, parametro }, rotas, sessaoAtiva) {
   const rota = rotas[nome];
   if (!rota) {

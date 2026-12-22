@@ -1,5 +1,3 @@
-// Tela "Alertas" (exige login): cria, lista e remove alertas de preço.
-
 import { descreverErro, SESSAO_EXPIRADA } from '../api.js';
 import { aviso, campo, mostrarAviso, ocupar, paginador, selo, seletor } from '../componentes.js';
 import { acrescentar, el, limpar } from '../dom.js';

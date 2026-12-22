@@ -1,10 +1,7 @@
-// guarda o token JWT do login. Escolhi sessionStorage porque some quando a aba fecha (localStorage fica pra sempre);
-// nenhum lugar do navegador é imune a XSS, por isso o resto do front também evita montar HTML com dados (dom.js).
-// O armazenamento entra por parâmetro: no navegador é window.sessionStorage, nos testes um objeto falso;
-// se o navegador bloquear (modo privado), o token fica só na memória.
+// sessionStorage porque some quando a aba fecha; se o navegador bloquear, o token fica só na memória
 
 const CHAVE = 'fintrack.token';
-const MARGEM_EM_MS = 5000; // trata o token como vencido 5 s antes, para não mandar um token "morrendo"
+const MARGEM_EM_MS = 5000; // para não mandar um token que vence no caminho
 
 // lê o payload do JWT sem validar a assinatura (isso é do servidor)
 export function lerPayload(token) {
@@ -40,7 +37,7 @@ export function criarSessao({ armazenamento = null, agora = () => Date.now() } =
     try {
       armazenamento?.removeItem(CHAVE);
     } catch {
-      // sem armazenamento: não há o que apagar além da memória
+      // armazenamento bloqueado
     }
   }
 
@@ -53,7 +50,6 @@ export function criarSessao({ armazenamento = null, agora = () => Date.now() } =
   }
 
   return {
-    // token válido, ou null se não existe ou já venceu (nesse caso é descartado)
     token() {
       const token = ler();
       if (!token) {
@@ -75,7 +71,7 @@ export function criarSessao({ armazenamento = null, agora = () => Date.now() } =
       try {
         armazenamento?.setItem(CHAVE, token);
       } catch {
-        // sem armazenamento: o token fica só na memória desta página
+        // armazenamento bloqueado
       }
     },
 

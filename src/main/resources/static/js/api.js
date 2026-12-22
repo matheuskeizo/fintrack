@@ -1,6 +1,3 @@
-// cliente da API: um método por endpoint. fetch e sessão entram por parâmetro, então os testes rodam sem navegador nem servidor
-
-// erro da API (ou falha de conexão), com os campos do application/problem+json
 export class ErroDaApi extends Error {
   constructor({ status, codigo, mensagem, linhas = [] }) {
     super(mensagem);
@@ -24,7 +21,6 @@ const MENSAGEM_PADRAO = {
 export const SESSAO_EXPIRADA = 'SESSAO_EXPIRADA';
 export const SEM_CONEXAO = 'SEM_CONEXAO';
 
-// vira { texto, linhas } pronto pra mostrar na tela
 export function descreverErro(erro) {
   if (erro instanceof ErroDaApi) {
     return { texto: erro.message, linhas: erro.linhas };

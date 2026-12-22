@@ -1,12 +1,8 @@
-// gráfico de linha em SVG feito à mão, sem biblioteca. A conta (calcularGrafico) é separada do desenho:
-// a conta é pura e tem teste
-
 import { elSvg } from './dom.js';
 import { formatarData, formatarDataHora, formatarMoeda } from './formatacao.js';
 
 const MARGEM = { topo: 12, direita: 16, base: 24, esquerda: 72 };
 
-// o histórico vem do mais recente pro mais antigo; vira pontos em ordem cronológica, sem preço ou data inválidos
 export function prepararPontos(itens) {
   return (itens ?? [])
     .map((item) => ({ valor: item.preco, instante: new Date(item.cotadoEm) }))
@@ -14,7 +10,7 @@ export function prepararPontos(itens) {
     .sort((a, b) => a.instante - b.instante);
 }
 
-// eixo x proporcional ao tempo (intervalo sem pregão vira buraco); null com menos de 2 pontos
+// eixo x proporcional ao tempo: intervalo sem pregão vira buraco
 export function calcularGrafico(pontos, { largura = 640, altura = 240 } = {}) {
   if (!Array.isArray(pontos) || pontos.length < 2) {
     return null;
@@ -102,8 +98,7 @@ export function renderizarGrafico(dados, descricao) {
 
 const SPARKLINE_PADRAO = { largura: 280, altura: 84, margem: 6 };
 
-// sparkline: eixo por pregão (não por tempo), pra fim de semana e feriado não abrirem buraco;
-// null com menos de 2 pontos válidos
+// eixo por pregão, não por tempo, pra fim de semana e feriado não abrirem buraco
 export function calcularSparkline(serie, { largura = SPARKLINE_PADRAO.largura, altura = SPARKLINE_PADRAO.altura, margem = SPARKLINE_PADRAO.margem } = {}) {
   const validos = (Array.isArray(serie) ? serie : [])
     .filter((ponto) => typeof ponto?.data === 'string' && Number.isFinite(ponto.fechamento))
@@ -138,7 +133,6 @@ export function calcularSparkline(serie, { largura = SPARKLINE_PADRAO.largura, a
   return { largura, altura, minimo, maximo, linha, area, pontos, ultimo };
 }
 
-// a cor nunca é a única pista: o cartão também mostra ▲/▼ e o percentual
 export function renderizarSparkline(dados, descricao, sentido = 'neutro') {
   const svg = elSvg('svg', {
     class: `sparkline sentido-${sentido}`,

@@ -1,6 +1,3 @@
-// Tela "Histórico" (exige login): cada compra e venda, quanto se pagou, quanto entrou, o lucro de cada venda
-// e a estimativa (educativa) do imposto de renda mês a mês.
-
 import { descreverErro, SESSAO_EXPIRADA } from '../api.js';
 import {
   aviso, campo, camposDaTransacao, cartaoMetrica, celulaDeLucro, linhaDeDado, lucroEmTexto, mostrarAviso, ocupar, paginador, selo, seletor,

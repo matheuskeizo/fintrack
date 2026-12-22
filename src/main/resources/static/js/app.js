@@ -1,5 +1,3 @@
-// ponto de entrada: liga sessão, api, roteador e telas
-
 import { criarApi } from './api.js';
 import { criarSessao } from './sessao.js';
 import { analisarHash, decidirRota, ROTA_APOS_LOGIN, ROTA_DE_LOGIN, ROTA_PADRAO } from './roteador.js';

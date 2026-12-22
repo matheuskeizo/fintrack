@@ -1,5 +1,3 @@
-// lê o formulário de transação (registrar e corrigir usam o mesmo): sem tela, para testar em Node
-
 import {
   converterDecimalNaoNegativo, converterDecimalPositivo, converterInteiroPositivo, normalizarTicker, tickerValido,
 } from './formatacao.js';
