@@ -10,6 +10,7 @@ import org.springframework.context.annotation.Configuration;
         ResilienciaProperties.class,
         JwtProperties.class,
         AlertaProperties.class,
-        PainelProperties.class})
+        PainelProperties.class,
+        LimitesProperties.class})
 public class PropriedadesConfig {
 }

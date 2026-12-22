@@ -218,4 +218,24 @@ class TransacaoServiceTest {
         ReflectionTestUtils.setField(transacao, "id", id);
         return new RegistroDeTransacao(transacao, posicao(petr4, quantidade, precoMedio, "0.0000"));
     }
+
+    @Test
+    void deveCorrigirSemConsultarOProvedor() {
+        when(posicaoService.corrigir(
+                eq(USUARIO_ID), eq(10L), eq("PETR4"), eq(TipoTransacao.COMPRA), eq(100L),
+                eq(new BigDecimal("38.5200")), eq(new BigDecimal("4.9000")), eq(LocalDate.of(2026, 11, 20))))
+                .thenReturn(registro(10L, 100, "38.5200"));
+
+        assertThat(service.corrigir(USUARIO_ID, 10L, request(" petr4 ", "2026-11-20")).id()).isEqualTo(10L);
+
+        verifyNoInteractions(resolvedorDeAtivo);
+    }
+
+    @Test
+    void naoDeveCorrigirParaDataFutura() {
+        assertThatThrownBy(() -> service.corrigir(USUARIO_ID, 10L, request("PETR4", HOJE.plusDays(1).toString())))
+                .isInstanceOf(ParametroInvalidoException.class);
+
+        verifyNoInteractions(posicaoService);
+    }
 }

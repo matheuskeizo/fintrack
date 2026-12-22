@@ -42,6 +42,8 @@ public class AuthController {
             content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemaResponse.class)))
     @ApiResponse(responseCode = "409", description = "EMAIL_JA_CADASTRADO",
             content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemaResponse.class)))
+    @ApiResponse(responseCode = "429", description = "LIMITE_DE_REQUISICOES",
+            content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemaResponse.class)))
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.CREATED)
     public UsuarioResponse registrar(@Valid @RequestBody RegistroRequest request) {
@@ -56,6 +58,8 @@ public class AuthController {
     @ApiResponse(responseCode = "400", description = "DADOS_INVALIDOS ou CORPO_INVALIDO",
             content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemaResponse.class)))
     @ApiResponse(responseCode = "401", description = "CREDENCIAIS_INVALIDAS",
+            content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemaResponse.class)))
+    @ApiResponse(responseCode = "429", description = "LIMITE_DE_REQUISICOES",
             content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemaResponse.class)))
     @PostMapping("/login")
     public TokenResponse login(@Valid @RequestBody LoginRequest request) {

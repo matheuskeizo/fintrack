@@ -80,6 +80,16 @@ public class TratadorGlobalDeExcecoes extends ResponseEntityExceptionHandler {
                 "Limite de alertas atingido", e.getMessage());
     }
 
+    @ExceptionHandler(TransacaoNaoEncontradaException.class)
+    public ProblemDetail tratar(TransacaoNaoEncontradaException e) {
+        return problema(HttpStatus.NOT_FOUND, "TRANSACAO_NAO_ENCONTRADA", "Transação não encontrada", e.getMessage());
+    }
+
+    @ExceptionHandler(LimiteDeRequisicoesException.class)
+    public ProblemDetail tratar(LimiteDeRequisicoesException e) {
+        return problema(HttpStatus.TOO_MANY_REQUESTS, "LIMITE_DE_REQUISICOES", "Muitas requisições", e.getMessage());
+    }
+
     @Override
     protected ResponseEntity<Object> handleMethodArgumentNotValid(
             MethodArgumentNotValidException e, HttpHeaders headers, HttpStatusCode status, WebRequest request) {

@@ -104,6 +104,9 @@ fintrack:
     dias-da-serie: 30
     ttl-serie: 12h
     max-conexoes: 100
+  limites:
+    autenticacao-por-minuto: 10
+    cotacoes-por-minuto: 60
   seguranca:
     jwt:
       segredo: ${JWT_SECRET}

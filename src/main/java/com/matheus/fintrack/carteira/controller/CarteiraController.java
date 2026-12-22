@@ -6,8 +6,11 @@ import java.time.LocalDate;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -79,6 +82,47 @@ public class CarteiraController {
     @ResponseStatus(HttpStatus.CREATED)
     public TransacaoResponse registrar(Principal principal, @Valid @RequestBody TransacaoRequest request) {
         return transacaoService.registrar(usuarioId(principal), request);
+    }
+
+    @Operation(
+            summary = "Corrigir uma transação",
+            description = "Substitui os dados da transação e recalcula a posição. O ativo não pode mudar: para isso, "
+                    + "exclua a transação e registre outra. A correção é recusada se deixar alguma venda sem saldo.")
+    @ApiResponse(responseCode = "200", description = "Transação corrigida")
+    @ApiResponse(responseCode = "400", description = "DADOS_INVALIDOS, CORPO_INVALIDO, PARAMETRO_INVALIDO ou TICKER_INVALIDO",
+            content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemaResponse.class)))
+    @ApiResponse(responseCode = "401", description = "NAO_AUTENTICADO",
+            content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemaResponse.class)))
+    @ApiResponse(responseCode = "404", description = "TRANSACAO_NAO_ENCONTRADA",
+            content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemaResponse.class)))
+    @ApiResponse(responseCode = "422", description = "VENDA_ACIMA_DA_POSICAO",
+            content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemaResponse.class)))
+    @PutMapping("/transacoes/{id}")
+    public TransacaoResponse corrigir(
+            Principal principal,
+            @Parameter(description = "Identificador da transação", example = "10")
+            @PathVariable Long id,
+            @Valid @RequestBody TransacaoRequest request) {
+        return transacaoService.corrigir(usuarioId(principal), id, request);
+    }
+
+    @Operation(
+            summary = "Excluir uma transação",
+            description = "Remove a transação e recalcula a posição. É recusada se deixar alguma venda sem saldo.")
+    @ApiResponse(responseCode = "204", description = "Transação excluída")
+    @ApiResponse(responseCode = "401", description = "NAO_AUTENTICADO",
+            content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemaResponse.class)))
+    @ApiResponse(responseCode = "404", description = "TRANSACAO_NAO_ENCONTRADA",
+            content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemaResponse.class)))
+    @ApiResponse(responseCode = "422", description = "VENDA_ACIMA_DA_POSICAO",
+            content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemaResponse.class)))
+    @DeleteMapping("/transacoes/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void excluir(
+            Principal principal,
+            @Parameter(description = "Identificador da transação", example = "10")
+            @PathVariable Long id) {
+        transacaoService.excluir(usuarioId(principal), id);
     }
 
     @Operation(

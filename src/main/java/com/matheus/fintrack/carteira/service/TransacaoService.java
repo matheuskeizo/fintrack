@@ -43,12 +43,38 @@ public class TransacaoService {
         if (simbolo.tipo() == TipoAtivo.MOEDA) {
             throw new ParametroInvalidoException("Transações aceitam apenas ações e FIIs.");
         }
-        if (request.data().isAfter(LocalDate.now(relogio.withZone(Fuso.SAO_PAULO)))) {
-            throw new ParametroInvalidoException("A data da transação não pode ser futura.");
-        }
+        validarData(request.data());
         Ativo ativo = resolvedorDeAtivo.resolver(simbolo);
         RegistroDeTransacao registro = registrarTentandoDeNovoEmConflito(usuarioId, ativo, request);
         return mapper.paraResponse(registro.transacao(), registro.posicao());
+    }
+
+    public TransacaoResponse corrigir(Long usuarioId, Long transacaoId, TransacaoRequest request) {
+        validarData(request.data());
+        RegistroDeTransacao registro = posicaoService.corrigir(
+                usuarioId,
+                transacaoId,
+                SimboloCotacao.de(request.ticker()).valor(),
+                request.tipo(),
+                request.quantidade(),
+                EscalaMonetaria.preco(request.preco()),
+                taxas(request),
+                request.data());
+        return mapper.paraResponse(registro.transacao(), registro.posicao());
+    }
+
+    public void excluir(Long usuarioId, Long transacaoId) {
+        posicaoService.excluir(usuarioId, transacaoId);
+    }
+
+    private void validarData(LocalDate data) {
+        if (data.isAfter(LocalDate.now(relogio.withZone(Fuso.SAO_PAULO)))) {
+            throw new ParametroInvalidoException("A data da transação não pode ser futura.");
+        }
+    }
+
+    private static BigDecimal taxas(TransacaoRequest request) {
+        return EscalaMonetaria.preco(request.taxas() == null ? BigDecimal.ZERO : request.taxas());
     }
 
     private RegistroDeTransacao registrarTentandoDeNovoEmConflito(
@@ -68,7 +94,7 @@ public class TransacaoService {
                 request.tipo(),
                 request.quantidade(),
                 EscalaMonetaria.preco(request.preco()),
-                EscalaMonetaria.preco(request.taxas() == null ? BigDecimal.ZERO : request.taxas()),
+                taxas(request),
                 request.data());
     }
 }

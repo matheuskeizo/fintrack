@@ -5,6 +5,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
 import java.time.LocalDate;
 
@@ -12,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.ResultActions;
+import com.jayway.jsonpath.JsonPath;
 
 class CarteiraApiIT extends IntegracaoBase {
 
@@ -229,5 +232,80 @@ class CarteiraApiIT extends IntegracaoBase {
                 .content("""
                         {"ticker":"%s","tipo":"%s","quantidade":%d,"preco":%s,"taxas":%s,"data":"%s"}
                         """.formatted(ticker, tipo, quantidade, preco, taxas, data)));
+    }
+
+    @Test
+    void deveCorrigirEExcluirTransacoesRecalculandoAPosicao() throws Exception {
+        PROVEDORES.brapiRetorna("PETR4", "40.00", agora());
+        String token = cadastrarEEntrar(emailUnico());
+        long compra = idDa(registrar(token, "PETR4", "COMPRA", 1000, "30.00", hoje().minusDays(5)));
+        long venda = idDa(registrar(token, "PETR4", "VENDA", 50, "35.00", hoje().minusDays(2)));
+
+        corrigir(token, compra, "PETR4", "COMPRA", 100, "30.00", hoje().minusDays(5))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.posicaoAposTransacao.quantidade").value(50))
+                .andExpect(jsonPath("$.posicaoAposTransacao.lucroRealizado").value(250.0));
+
+        excluir(token, venda).andExpect(status().isNoContent());
+        assertThat(contar("SELECT quantidade FROM posicao_carteira")).isEqualTo(100);
+        assertThat(contar("SELECT lucro_realizado::bigint FROM posicao_carteira")).isZero();
+
+        excluir(token, compra).andExpect(status().isNoContent());
+        excluir(token, compra).andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.codigo").value("TRANSACAO_NAO_ENCONTRADA"));
+        mvc.perform(get("/carteira").header(HttpHeaders.AUTHORIZATION, bearer(token)))
+                .andExpect(jsonPath("$.totalElementos").value(0));
+    }
+
+    @Test
+    void naoDeveCorrigirNemExcluirCompraQueUmaVendaPrecisa() throws Exception {
+        PROVEDORES.brapiRetorna("PETR4", "40.00", agora());
+        String token = cadastrarEEntrar(emailUnico());
+        long compra = idDa(registrar(token, "PETR4", "COMPRA", 100, "30.00", hoje().minusDays(5)));
+        registrar(token, "PETR4", "VENDA", 50, "35.00", hoje().minusDays(2)).andExpect(status().isCreated());
+
+        excluir(token, compra).andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.codigo").value("VENDA_ACIMA_DA_POSICAO"));
+        corrigir(token, compra, "PETR4", "COMPRA", 10, "30.00", hoje().minusDays(5))
+                .andExpect(status().isUnprocessableEntity());
+
+        assertThat(contar("SELECT count(*) FROM transacao")).isEqualTo(2);
+        assertThat(contar("SELECT quantidade FROM transacao WHERE id = " + compra)).isEqualTo(100);
+        assertThat(contar("SELECT quantidade FROM posicao_carteira")).isEqualTo(50);
+    }
+
+    @Test
+    void naoDeveMexerNaTransacaoDeOutroUsuario() throws Exception {
+        PROVEDORES.brapiRetorna("PETR4", "40.00", agora());
+        String tokenDaAna = cadastrarEEntrar(emailUnico());
+        String tokenDoBruno = cadastrarEEntrar(emailUnico());
+        long daAna = idDa(registrar(tokenDaAna, "PETR4", "COMPRA", 10, "30.00", hoje().minusDays(1)));
+        // o Bruno também tem posição no mesmo ativo: não pode servir de atalho
+        registrar(tokenDoBruno, "PETR4", "COMPRA", 5, "30.00", hoje().minusDays(1)).andExpect(status().isCreated());
+
+        excluir(tokenDoBruno, daAna).andExpect(status().isNotFound());
+        corrigir(tokenDoBruno, daAna, "PETR4", "COMPRA", 1, "1.00", hoje().minusDays(1)).andExpect(status().isNotFound());
+        mvc.perform(delete("/carteira/transacoes/" + daAna)).andExpect(status().isUnauthorized());
+
+        assertThat(contar("SELECT quantidade FROM transacao WHERE id = " + daAna)).isEqualTo(10);
+    }
+
+    private long idDa(ResultActions registro) throws Exception {
+        String corpo = registro.andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        return JsonPath.<Number>read(corpo, "$.id").longValue();
+    }
+
+    private ResultActions excluir(String token, long id) throws Exception {
+        return mvc.perform(delete("/carteira/transacoes/" + id).header(HttpHeaders.AUTHORIZATION, bearer(token)));
+    }
+
+    private ResultActions corrigir(
+            String token, long id, String ticker, String tipo, int quantidade, String preco, LocalDate data) throws Exception {
+        return mvc.perform(put("/carteira/transacoes/" + id)
+                .header(HttpHeaders.AUTHORIZATION, bearer(token))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"ticker":"%s","tipo":"%s","quantidade":%d,"preco":%s,"taxas":0,"data":"%s"}
+                        """.formatted(ticker, tipo, quantidade, preco, data)));
     }
 }

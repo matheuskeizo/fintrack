@@ -10,6 +10,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.mockito.Mockito.doThrow;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
 import java.math.BigDecimal;
 import java.security.Principal;
@@ -49,6 +52,7 @@ import com.matheus.fintrack.shared.dto.PaginaResponse;
 import com.matheus.fintrack.shared.excecao.ParametroInvalidoException;
 import com.matheus.fintrack.shared.excecao.TratadorGlobalDeExcecoes;
 import com.matheus.fintrack.shared.excecao.VendaAcimaDaPosicaoException;
+import com.matheus.fintrack.shared.excecao.TransacaoNaoEncontradaException;
 
 @ExtendWith(MockitoExtension.class)
 class CarteiraControllerTest {
@@ -427,5 +431,52 @@ class CarteiraControllerTest {
                 new BigDecimal("10.0000"), new BigDecimal("1000.0000"), new BigDecimal("12.0000"),
                 new BigDecimal("1200.0000"), new BigDecimal("200.0000"), new BigDecimal("20.0000"),
                 new BigDecimal("0.0000"), false);
+    }
+
+    @Test
+    void deveCorrigirATransacao() throws Exception {
+        TransacaoRequest esperado = new TransacaoRequest(
+                "PETR4", TipoTransacao.COMPRA, 100L, new BigDecimal("38.52"), new BigDecimal("4.90"),
+                LocalDate.of(2026, 11, 20));
+        when(transacaoService.corrigir(USUARIO_ID, 10L, esperado)).thenReturn(new TransacaoResponse(
+                10L, "PETR4", TipoTransacao.COMPRA, 100, new BigDecimal("38.5200"), new BigDecimal("4.9000"),
+                LocalDate.of(2026, 11, 20),
+                new PosicaoAtualResponse(100, new BigDecimal("38.5690"), new BigDecimal("0.0000"))));
+
+        mockMvc.perform(put("/carteira/transacoes/10")
+                        .principal(USUARIO)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(TRANSACAO_VALIDA))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(10))
+                .andExpect(jsonPath("$.posicaoAposTransacao.precoMedio").value(38.569));
+    }
+
+    @Test
+    void deveValidarOsCamposAoCorrigir() throws Exception {
+        mockMvc.perform(put("/carteira/transacoes/10")
+                        .principal(USUARIO)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"ticker\":\"PETR4\",\"quantidade\":0}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.codigo").value("DADOS_INVALIDOS"));
+
+        verifyNoInteractions(transacaoService);
+    }
+
+    @Test
+    void deveExcluirATransacao() throws Exception {
+        mockMvc.perform(delete("/carteira/transacoes/10").principal(USUARIO)).andExpect(status().isNoContent());
+
+        verify(transacaoService).excluir(USUARIO_ID, 10L);
+    }
+
+    @Test
+    void deveDevolver404AoExcluirTransacaoInexistente() throws Exception {
+        doThrow(new TransacaoNaoEncontradaException(10L)).when(transacaoService).excluir(USUARIO_ID, 10L);
+
+        mockMvc.perform(delete("/carteira/transacoes/10").principal(USUARIO))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.codigo").value("TRANSACAO_NAO_ENCONTRADA"));
     }
 }

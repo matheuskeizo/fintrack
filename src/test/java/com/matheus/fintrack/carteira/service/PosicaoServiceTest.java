@@ -36,6 +36,8 @@ import com.matheus.fintrack.carteira.repository.PosicaoCarteiraRepository;
 import com.matheus.fintrack.carteira.repository.TransacaoRepository;
 import com.matheus.fintrack.cotacao.CotacaoFixtures;
 import com.matheus.fintrack.shared.excecao.VendaAcimaDaPosicaoException;
+import com.matheus.fintrack.shared.excecao.ParametroInvalidoException;
+import com.matheus.fintrack.shared.excecao.TransacaoNaoEncontradaException;
 
 @ExtendWith(MockitoExtension.class)
 class PosicaoServiceTest {
@@ -162,5 +164,62 @@ class PosicaoServiceTest {
                 .isInstanceOf(VendaAcimaDaPosicaoException.class);
 
         verify(posicaoRepository, never()).save(any());
+    }
+
+    @Test
+    void deveCorrigirATransacaoERecalcularAPosicao() {
+        Transacao errada = compra(petr4, 1000, "10.00", "2026-03-01");
+        PosicaoCarteira existente = posicao(petr4, 1000, "10.0000", "0.0000");
+        when(posicaoRepository.buscarDaTransacaoParaAtualizar(USUARIO_ID, 5L)).thenReturn(Optional.of(existente));
+        when(transacaoRepository.findByIdAndUsuarioId(5L, USUARIO_ID)).thenReturn(Optional.of(errada));
+        when(transacaoRepository.findByUsuarioIdAndAtivoIdOrderByIdAsc(USUARIO_ID, petr4.getId()))
+                .thenReturn(List.of(errada));
+
+        RegistroDeTransacao registro = service.corrigir(
+                USUARIO_ID, 5L, "PETR4", TipoTransacao.COMPRA, 100, new BigDecimal("12.0000"), new BigDecimal("5.0000"),
+                LocalDate.of(2026, 3, 2));
+
+        assertThat(registro.transacao().getQuantidade()).isEqualTo(100);
+        assertThat(registro.transacao().getData()).isEqualTo(LocalDate.of(2026, 3, 2));
+        assertThat(existente.getQuantidade()).isEqualTo(100);
+        assertThat(existente.getPrecoMedio()).isEqualTo(new BigDecimal("12.0500"));
+    }
+
+    @Test
+    void naoDeveTrocarOAtivoDeUmaTransacao() {
+        Transacao original = compra(petr4, 100, "10.00", "2026-03-01");
+        when(posicaoRepository.buscarDaTransacaoParaAtualizar(USUARIO_ID, 5L))
+                .thenReturn(Optional.of(posicao(petr4, 100, "10.0000", "0.0000")));
+        when(transacaoRepository.findByIdAndUsuarioId(5L, USUARIO_ID)).thenReturn(Optional.of(original));
+
+        assertThatThrownBy(() -> service.corrigir(
+                USUARIO_ID, 5L, "VALE3", TipoTransacao.COMPRA, 200, BigDecimal.TEN, BigDecimal.ZERO, LocalDate.of(2026, 3, 1)))
+                .isInstanceOf(ParametroInvalidoException.class);
+
+        assertThat(original.getQuantidade()).isEqualTo(100);
+    }
+
+    @Test
+    void deveExcluirATransacaoEZerarAPosicaoQuandoEraAUnica() {
+        Transacao unica = compra(petr4, 100, "10.00", "2026-03-01");
+        PosicaoCarteira existente = posicao(petr4, 100, "10.0000", "0.0000");
+        when(posicaoRepository.buscarDaTransacaoParaAtualizar(USUARIO_ID, 5L)).thenReturn(Optional.of(existente));
+        when(transacaoRepository.findByIdAndUsuarioId(5L, USUARIO_ID)).thenReturn(Optional.of(unica));
+        when(transacaoRepository.findByUsuarioIdAndAtivoIdOrderByIdAsc(USUARIO_ID, petr4.getId())).thenReturn(List.of());
+
+        service.excluir(USUARIO_ID, 5L);
+
+        verify(transacaoRepository).delete(unica);
+        assertThat(existente.getQuantidade()).isZero();
+        assertThat(existente.getPrecoMedio()).isEqualByComparingTo("0");
+    }
+
+    @Test
+    void naoDeveExcluirTransacaoInexistenteOuDeOutroUsuario() {
+        when(posicaoRepository.buscarDaTransacaoParaAtualizar(USUARIO_ID, 5L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.excluir(USUARIO_ID, 5L)).isInstanceOf(TransacaoNaoEncontradaException.class);
+
+        verify(transacaoRepository, never()).delete(any());
     }
 }

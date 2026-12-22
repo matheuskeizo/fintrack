@@ -74,6 +74,14 @@ public class Transacao {
         this.criadaEm = criadaEm;
     }
 
+    public void corrigir(TipoTransacao tipo, long quantidade, BigDecimal preco, BigDecimal taxas, LocalDate data) {
+        this.tipo = tipo;
+        this.quantidade = quantidade;
+        this.preco = preco;
+        this.taxas = taxas;
+        this.data = data;
+    }
+
     public Long getId() {
         return id;
     }

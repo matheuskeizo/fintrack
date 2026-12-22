@@ -45,6 +45,8 @@ public class CotacaoController {
     @ApiResponse(responseCode = "200", description = "Cotação do dólar")
     @ApiResponse(responseCode = "503", description = "PROVEDOR_INDISPONIVEL",
             content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemaResponse.class)))
+    @ApiResponse(responseCode = "429", description = "LIMITE_DE_REQUISICOES",
+            content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemaResponse.class)))
     @GetMapping("/dolar")
     public CotacaoResponse dolar() {
         return service.buscarDolar();
@@ -61,6 +63,8 @@ public class CotacaoController {
             content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemaResponse.class)))
     @ApiResponse(responseCode = "503", description = "PROVEDOR_INDISPONIVEL",
             content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemaResponse.class)))
+    @ApiResponse(responseCode = "429", description = "LIMITE_DE_REQUISICOES",
+            content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemaResponse.class)))
     @GetMapping("/{ticker}")
     public CotacaoResponse atual(
             @Parameter(description = "Código do ativo (maiúsculas ou minúsculas)", example = "PETR4")
@@ -76,6 +80,8 @@ public class CotacaoController {
     @ApiResponse(responseCode = "400", description = "PARAMETRO_INVALIDO",
             content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemaResponse.class)))
     @ApiResponse(responseCode = "404", description = "ATIVO_NAO_ENCONTRADO",
+            content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemaResponse.class)))
+    @ApiResponse(responseCode = "429", description = "LIMITE_DE_REQUISICOES",
             content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemaResponse.class)))
     @GetMapping("/{ticker}/historico")
     public PaginaResponse<CotacaoResponse> historico(
@@ -103,6 +109,8 @@ public class CotacaoController {
     @ApiResponse(responseCode = "404", description = "ATIVO_NAO_ENCONTRADO",
             content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemaResponse.class)))
     @ApiResponse(responseCode = "422", description = "HISTORICO_INSUFICIENTE",
+            content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemaResponse.class)))
+    @ApiResponse(responseCode = "429", description = "LIMITE_DE_REQUISICOES",
             content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemaResponse.class)))
     @GetMapping("/{ticker}/variacao")
     public VariacaoResponse variacao(

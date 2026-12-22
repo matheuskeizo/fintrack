@@ -22,6 +22,15 @@ public interface PosicaoCarteiraRepository extends JpaRepository<PosicaoCarteira
     Optional<PosicaoCarteira> buscarParaAtualizar(
             @Param("usuarioId") Long usuarioId, @Param("ativoId") Long ativoId);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+            select p from PosicaoCarteira p
+            where p.usuarioId = :usuarioId
+              and p.ativo.id = (select t.ativo.id from Transacao t where t.id = :transacaoId and t.usuarioId = :usuarioId)
+            """)
+    Optional<PosicaoCarteira> buscarDaTransacaoParaAtualizar(
+            @Param("usuarioId") Long usuarioId, @Param("transacaoId") Long transacaoId);
+
     @EntityGraph(attributePaths = "ativo")
     Page<PosicaoCarteira> findByUsuarioIdAndQuantidadeGreaterThan(Long usuarioId, long quantidade, Pageable pageable);
 

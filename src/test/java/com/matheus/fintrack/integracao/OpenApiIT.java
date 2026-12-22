@@ -27,6 +27,8 @@ class OpenApiIT extends IntegracaoBase {
             new Endpoint("/cotacoes/{ticker}/variacao", "get", "Cotações", false),
             new Endpoint("/carteira/transacoes", "post", "Carteira", true),
             new Endpoint("/carteira/transacoes", "get", "Carteira", true),
+            new Endpoint("/carteira/transacoes/{id}", "put", "Carteira", true),
+            new Endpoint("/carteira/transacoes/{id}", "delete", "Carteira", true),
             new Endpoint("/carteira/impostos", "get", "Carteira", true),
             new Endpoint("/carteira", "get", "Carteira", true),
             new Endpoint("/carteira/resumo", "get", "Carteira", true),
