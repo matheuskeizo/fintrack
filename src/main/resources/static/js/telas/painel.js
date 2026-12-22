@@ -5,7 +5,7 @@
 import { descreverErro } from '../api.js';
 import { aviso, linhaDeDado, mostrarAviso, selo, variacaoEmTexto } from '../componentes.js';
 import { acrescentar, el, limpar } from '../dom.js';
-import { formatarDataHora, formatarMoeda, formatarVolume, sentidoDaVariacao, TRACO } from '../formatacao.js';
+import { formatarDataHora, formatarMoeda, formatarVolume, nomeDoTipo, sentidoDaVariacao, TRACO } from '../formatacao.js';
 import { calcularSparkline, renderizarSparkline } from '../grafico.js';
 import {
   aplicarCotacao, ATRASO_DA_ATUALIZACAO_MS, criarConexao, descreverPosicao, descreverStatus, deveAvancarSozinho,
@@ -51,7 +51,7 @@ function cartaoDoAtivo(ativo, aoEscolher, sentidoDoPiscar = null) {
   return el('li', { classe: classes.join(' '), 'data-ticker': ativo.ticker },
     el('div', { classe: 'cartao-topo' },
       el('h3', { classe: 'ticker', texto: ativo.ticker }),
-      selo(ativo.tipo),
+      selo(nomeDoTipo(ativo.tipo)),
       ativo.desatualizada && selo('desatualizada', 'alerta')),
     el('p', { classe: 'nota ativo-nome', texto: ativo.nome }),
     el('p', { classe: 'preco-ativo', texto: formatarMoeda(ativo.preco) }),

@@ -152,3 +152,9 @@ export function sentidoDaVariacao(valor) {
 }
 
 export const SIMBOLO_DO_SENTIDO = { positivo: '▲', negativo: '▼', neutro: '■' };
+
+const NOMES_DOS_TIPOS = { ACAO: 'Ação', FII: 'FII', MOEDA: 'Moeda' };
+
+export function nomeDoTipo(tipo) {
+  return NOMES_DOS_TIPOS[tipo] ?? tipo;
+}

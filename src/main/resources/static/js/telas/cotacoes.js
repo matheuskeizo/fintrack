@@ -4,7 +4,7 @@
 import { descreverErro } from '../api.js';
 import { aviso, campo, linhaDeDado, mostrarAviso, ocupar, selo, seletor, variacaoEmTexto } from '../componentes.js';
 import { acrescentar, el, limpar } from '../dom.js';
-import { formatarDataHora, formatarMoeda, formatarVolume, normalizarTicker, tickerValido } from '../formatacao.js';
+import { formatarDataHora, formatarMoeda, formatarVolume, nomeDoTipo, normalizarTicker, tickerValido } from '../formatacao.js';
 import { calcularGrafico, prepararPontos, renderizarGrafico } from '../grafico.js';
 import { montarPainel } from './painel.js';
 
@@ -12,7 +12,7 @@ const PERIODOS = [['7d', '7 dias'], ['30d', '30 dias'], ['3m', '3 meses'], ['6m'
 const PERIODO_INICIAL = '7d';
 
 function selosDaCotacao(cotacao) {
-  const selos = [selo(cotacao.tipo)];
+  const selos = [selo(nomeDoTipo(cotacao.tipo))];
   if (cotacao.desatualizada) {
     selos.push(selo('desatualizada', 'alerta'));
   }

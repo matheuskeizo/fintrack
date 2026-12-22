@@ -16,6 +16,7 @@ const MENSAGEM_PADRAO = {
   401: 'Sua sessão expirou. Entre novamente.',
   403: 'Você não tem permissão para fazer isso.',
   404: 'Não encontrado.',
+  429: 'Muitas requisições seguidas. Espere um minuto e tente de novo.',
   500: 'Erro interno do servidor. Tente de novo em instantes.',
   503: 'Serviço temporariamente indisponível. Tente de novo em instantes.',
 };
@@ -127,6 +128,11 @@ export function criarApi({ sessao, buscar = (...argumentos) => globalThis.fetch(
     resumo: () => requisitar('GET', '/carteira/resumo', { autenticada: true }),
     registrarTransacao: (transacao) =>
       requisitar('POST', '/carteira/transacoes', { autenticada: true, corpo: transacao }),
+
+    corrigirTransacao: (id, transacao) =>
+      requisitar('PUT', `/carteira/transacoes/${encodeURIComponent(id)}`, { autenticada: true, corpo: transacao }),
+    excluirTransacao: (id) =>
+      requisitar('DELETE', `/carteira/transacoes/${encodeURIComponent(id)}`, { autenticada: true }),
 
     transacoes: ({ ticker, tipo, de, ate, pagina, tamanho } = {}) =>
       requisitar('GET', '/carteira/transacoes', { autenticada: true, parametros: { ticker, tipo, de, ate, pagina, tamanho } }),

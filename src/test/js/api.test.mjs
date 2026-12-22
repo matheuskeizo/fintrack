@@ -249,3 +249,17 @@ test('o painel de ativos é público: não envia token', async () => {
   assert.equal(chamadas[0].opcoes.method, 'GET');
   assert.equal(chamadas[0].opcoes.headers.Authorization, undefined);
 });
+
+test('corrige e exclui transação com token, pelo id', async () => {
+  const { api, sessao, chamadas } = montar(json({ id: 10 }), new Response(null, { status: 204 }));
+  sessao.iniciar(TOKEN);
+
+  await api.corrigirTransacao(10, { ticker: 'PETR4', quantidade: 5 });
+  assert.equal(await api.excluirTransacao(10), null);
+
+  assert.deepEqual(chamadas.map(({ url, opcoes }) => [opcoes.method, url]), [
+    ['PUT', '/carteira/transacoes/10'], ['DELETE', '/carteira/transacoes/10'],
+  ]);
+  assert.equal(chamadas[0].opcoes.body, '{"ticker":"PETR4","quantidade":5}');
+  assert.equal(chamadas[1].opcoes.headers.Authorization, `Bearer ${TOKEN}`);
+});

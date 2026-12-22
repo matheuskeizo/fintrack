@@ -3,8 +3,8 @@ import { test } from 'node:test';
 
 import {
   converterDecimalNaoNegativo, converterDecimalPositivo, converterInteiroPositivo, formatarData, formatarDataHora,
-  formatarMes, formatarMoeda, formatarNumero, formatarPercentual, formatarVolume, hojeEmSaoPaulo, normalizarTicker,
-  sentidoDaVariacao, tickerValido, TRACO,
+  formatarMes, formatarMoeda, formatarNumero, formatarPercentual, formatarVolume, hojeEmSaoPaulo, nomeDoTipo,
+  normalizarTicker, sentidoDaVariacao, tickerValido, TRACO,
 } from '../../main/resources/static/js/formatacao.js';
 
 // O Intl usa espaço "inquebrável" entre o R$ e o número; trocamos por espaço comum para comparar.
@@ -130,4 +130,11 @@ test('escreve o mês por extenso, com os nomes fixos no código', () => {
   for (const invalido of ['2026-00', '2026-13', '2026', '26-11', '2026-11-05', '', null, undefined]) {
     assert.equal(formatarMes(invalido), TRACO, `deveria recusar ${JSON.stringify(invalido)}`);
   }
+});
+
+test('mostra o tipo do ativo em português, sem mexer em tipo desconhecido', () => {
+  assert.equal(nomeDoTipo('ACAO'), 'Ação');
+  assert.equal(nomeDoTipo('FII'), 'FII');
+  assert.equal(nomeDoTipo('MOEDA'), 'Moeda');
+  assert.equal(nomeDoTipo('ETF'), 'ETF');
 });

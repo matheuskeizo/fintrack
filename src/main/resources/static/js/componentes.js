@@ -2,7 +2,7 @@
 
 import { acrescentar, el, limpar } from './dom.js';
 import {
-  formatarMoeda, formatarPercentual, sentidoDaVariacao, SIMBOLO_DO_SENTIDO, TRACO,
+  formatarMoeda, formatarPercentual, hojeEmSaoPaulo, sentidoDaVariacao, SIMBOLO_DO_SENTIDO, TRACO,
 } from './formatacao.js';
 
 export function aviso(tipo, texto, linhas = []) {
@@ -69,6 +69,54 @@ export function seletor({ id, rotulo, opcoes, selecionado }) {
   const entrada = el('select', { id, name: id },
     opcoes.map(([valor, texto]) => el('option', { value: valor, selected: valor === selecionado, texto })));
   return { raiz: el('div', { classe: 'campo' }, el('label', { for: id, texto: rotulo }), entrada), entrada };
+}
+
+// campos de compra/venda, usados para registrar (Carteira) e para corrigir (Histórico, com o ticker travado)
+export function camposDaTransacao(prefixo, inicial = null) {
+  const campoTicker = campo({
+    id: `${prefixo}-ticker`, rotulo: 'Ticker', maxlength: 20, autocomplete: 'off', autocapitalize: 'characters',
+    spellcheck: 'false', required: true,
+  });
+  const campoTipo = seletor({
+    id: `${prefixo}-tipo`, rotulo: 'Operação', opcoes: [['COMPRA', 'Compra'], ['VENDA', 'Venda']], selecionado: 'COMPRA',
+  });
+  const campoQuantidade = campo({
+    id: `${prefixo}-quantidade`, rotulo: 'Quantidade', inputmode: 'numeric', autocomplete: 'off', required: true,
+  });
+  const campoPreco = campo({
+    id: `${prefixo}-preco`, rotulo: 'Preço unitário (R$)', inputmode: 'decimal', autocomplete: 'off', required: true,
+    placeholder: 'ex.: 38,50',
+  });
+  const campoTaxas = campo({
+    id: `${prefixo}-taxas`, rotulo: 'Corretagem e taxas (R$, opcional)', inputmode: 'decimal', autocomplete: 'off',
+    placeholder: 'ex.: 4,90',
+  });
+  const campoData = campo({
+    id: `${prefixo}-data`, rotulo: 'Data', tipo: 'date', max: hojeEmSaoPaulo(), value: hojeEmSaoPaulo(), required: true,
+  });
+  const campos = {
+    ticker: campoTicker, tipo: campoTipo, quantidade: campoQuantidade, preco: campoPreco, taxas: campoTaxas, data: campoData,
+  };
+  if (inicial) {
+    const comVirgula = (valor) => String(valor).replace('.', ',');
+    campoTicker.entrada.value = inicial.ticker;
+    campoTicker.entrada.readOnly = true;
+    campoTipo.entrada.value = inicial.tipo;
+    campoQuantidade.entrada.value = String(inicial.quantidade);
+    campoQuantidade.entrada.autofocus = true; // o ticker é só leitura: o diálogo abre no primeiro campo editável
+    campoPreco.entrada.value = comVirgula(inicial.preco);
+    campoTaxas.entrada.value = comVirgula(inicial.taxas);
+    campoData.entrada.value = inicial.data;
+  }
+  return {
+    raizes: Object.values(campos).map(({ raiz }) => raiz),
+    valores: () => Object.fromEntries(Object.entries(campos).map(([nome, { entrada }]) => [nome, entrada.value])),
+    limparValores() {
+      campoQuantidade.entrada.value = '';
+      campoPreco.entrada.value = '';
+      campoTaxas.entrada.value = '';
+    },
+  };
 }
 
 export function paginador({ pagina, totalPaginas, aoMudar }) {

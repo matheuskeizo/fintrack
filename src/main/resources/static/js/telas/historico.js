@@ -3,7 +3,7 @@
 
 import { descreverErro, SESSAO_EXPIRADA } from '../api.js';
 import {
-  aviso, campo, cartaoMetrica, celulaDeLucro, linhaDeDado, lucroEmTexto, mostrarAviso, ocupar, paginador, selo, seletor,
+  aviso, campo, camposDaTransacao, cartaoMetrica, celulaDeLucro, linhaDeDado, lucroEmTexto, mostrarAviso, ocupar, paginador, selo, seletor,
 } from '../componentes.js';
 import { acrescentar, el, limpar } from '../dom.js';
 import {
@@ -11,6 +11,7 @@ import {
   sentidoDaVariacao, tickerValido, TRACO,
 } from '../formatacao.js';
 import { modalidadesDoMes, situacaoDaModalidade } from '../imposto.js';
+import { lerTransacao } from '../transacao.js';
 
 const TAMANHO_DA_PAGINA = 20;
 const ANOS_NO_SELETOR = 5;
@@ -23,6 +24,7 @@ export function montarHistorico({ raiz, api }) {
   let montada = true;
   let buscaDasTransacoes = 0;
   let buscaDoImposto = 0;
+  let paginaAtual = 0;
   let filtro = { ticker: '', tipo: '', de: '', ate: '' };
 
   const areaMensagem = el('div');
@@ -79,7 +81,88 @@ export function montarHistorico({ raiz, api }) {
         : el('td', { classe: 'numero' }, formatarMoeda(venda.custoDaVenda),
           el('small', { classe: 'bloco', texto: `preço médio ${formatarMoeda(venda.precoMedioPago)}` })),
       venda === null ? el('td', { classe: 'numero', texto: TRACO }) : celulaDeDinheiro(venda.valorRecebido),
-      venda === null ? el('td', { classe: 'numero', texto: TRACO }) : celulaDeLucro(venda.lucro, venda.lucroPercentual));
+      venda === null ? el('td', { classe: 'numero', texto: TRACO }) : celulaDeLucro(venda.lucro, venda.lucroPercentual),
+      celulaDeAcoes(transacao));
+  }
+
+  function descrever(transacao) {
+    return `${transacao.tipo === 'COMPRA' ? 'compra' : 'venda'} de ${formatarNumero(transacao.quantidade, 0)} `
+      + `${transacao.ticker} em ${formatarData(transacao.data)}`;
+  }
+
+  function celulaDeAcoes(transacao) {
+    const botaoExcluir = el('button', {
+      type: 'button', classe: 'botao botao-perigo', texto: 'Excluir', 'aria-label': `Excluir a ${descrever(transacao)}`,
+      onclick: () => excluir(transacao, botaoExcluir),
+    });
+    return el('td', { classe: 'acoes' }, el('div', { classe: 'acoes-botoes' },
+      el('button', {
+        type: 'button', classe: 'botao botao-secundario botao-pequeno', texto: 'Editar',
+        'aria-label': `Editar a ${descrever(transacao)}`, onclick: () => abrirCorrecao(transacao),
+      }),
+      botaoExcluir));
+  }
+
+  // o lucro das outras vendas e o imposto dependem desta transação: recarrega tudo
+  function atualizarDepoisDe(mensagem, pagina = paginaAtual) {
+    mostrarAviso(areaMensagem, 'sucesso', mensagem);
+    carregarTransacoes(pagina);
+    carregarImposto(Number(campoAno.entrada.value));
+  }
+
+  async function excluir(transacao, botao) {
+    if (!window.confirm(`Excluir a ${descrever(transacao)}? A posição e o lucro serão recalculados.`)) {
+      return;
+    }
+    ocupar(botao, true, 'Excluindo…');
+    try {
+      await api.excluirTransacao(transacao.id);
+      if (montada) {
+        const eraAUltimaDaPagina = areaLista.querySelectorAll('tbody tr').length === 1;
+        atualizarDepoisDe('Transação excluída.', eraAUltimaDaPagina ? Math.max(0, paginaAtual - 1) : paginaAtual);
+      }
+    } catch (erro) {
+      tratar(erro, areaMensagem);
+      ocupar(botao, false);
+    }
+  }
+
+  function abrirCorrecao(transacao) {
+    const campos = camposDaTransacao('correcao', transacao);
+    const areaErro = el('div');
+    const botaoSalvar = el('button', { type: 'submit', classe: 'botao', texto: 'Salvar' });
+    const dialogo = el('dialog', { classe: 'dialogo', 'aria-labelledby': 'titulo-correcao' },
+      el('h2', { id: 'titulo-correcao', texto: `Editar transação de ${transacao.ticker}` }),
+      el('form', { novalidate: true, onsubmit: salvar },
+        el('div', { classe: 'formulario-grade' }, campos.raizes),
+        areaErro,
+        el('div', { classe: 'dialogo-acoes' },
+          el('button', { type: 'button', classe: 'botao botao-secundario', texto: 'Cancelar', onclick: () => dialogo.close() }),
+          botaoSalvar)));
+
+    async function salvar(evento) {
+      evento.preventDefault();
+      const { transacao: corrigida, problemas } = lerTransacao(campos.valores(), hojeEmSaoPaulo());
+      if (problemas.length > 0) {
+        mostrarAviso(areaErro, 'erro', 'Confira os campos:', problemas);
+        return;
+      }
+      ocupar(botaoSalvar, true, 'Salvando…');
+      try {
+        await api.corrigirTransacao(transacao.id, corrigida);
+        dialogo.close();
+        if (montada) {
+          atualizarDepoisDe('Transação corrigida.');
+        }
+      } catch (erro) {
+        tratar(erro, areaErro);
+        ocupar(botaoSalvar, false);
+      }
+    }
+
+    dialogo.addEventListener('close', () => dialogo.remove());
+    acrescentar(raiz, dialogo);
+    dialogo.showModal();
   }
 
   function desenharLista(pagina) {
@@ -96,7 +179,8 @@ export function montarHistorico({ raiz, api }) {
           el('caption', { classe: 'so-leitor', texto: 'Compras e vendas, da mais recente para a mais antiga' }),
           el('thead', {}, el('tr', {},
             ['Data', 'Ativo', 'Qtd.', 'Preço', 'Taxas', 'Pagou', 'Recebeu', 'Lucro']
-              .map((titulo, indice) => el('th', { scope: 'col', classe: indice >= 2 ? 'numero' : null, texto: titulo })))),
+              .map((titulo, indice) => el('th', { scope: 'col', classe: indice >= 2 ? 'numero' : null, texto: titulo })),
+            el('th', { scope: 'col' }, el('span', { classe: 'so-leitor', texto: 'Ações' })))),
           el('tbody', {}, pagina.conteudo.map(linhaDaTransacao)))),
       el('p', { classe: 'nota so-estreito', texto: 'Deslize a tabela para o lado para ver o que pagou, o que recebeu e o lucro de cada venda.' }),
       el('p', {
@@ -114,6 +198,7 @@ export function montarHistorico({ raiz, api }) {
       if (!montada || minhaBusca !== buscaDasTransacoes) {
         return;
       }
+      paginaAtual = resposta.transacoes.pagina;
       desenharResumo(resposta.resumo);
       desenharLista(resposta.transacoes);
     } catch (erro) {

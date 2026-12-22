@@ -2,13 +2,13 @@
 
 import { descreverErro, SESSAO_EXPIRADA } from '../api.js';
 import {
-  aviso, campo, cartaoMetrica, celulaDeLucro, mostrarAviso, ocupar, paginador, selo, seletor,
+  aviso, camposDaTransacao, cartaoMetrica, celulaDeLucro, mostrarAviso, ocupar, paginador, selo,
 } from '../componentes.js';
 import { acrescentar, el, limpar } from '../dom.js';
 import {
-  converterDecimalNaoNegativo, converterDecimalPositivo, converterInteiroPositivo, formatarData, formatarMoeda,
-  formatarNumero, formatarPercentual, hojeEmSaoPaulo, normalizarTicker, sentidoDaVariacao, tickerValido,
+  formatarData, formatarMoeda, formatarNumero, formatarPercentual, hojeEmSaoPaulo, sentidoDaVariacao,
 } from '../formatacao.js';
+import { lerTransacao } from '../transacao.js';
 
 const TAMANHO_DA_PAGINA = 20;
 
@@ -128,47 +128,15 @@ export function montarCarteira({ raiz, api }) {
     }
   }
 
-  const campoTicker = campo({
-    id: 'transacao-ticker', rotulo: 'Ticker', maxlength: 20, autocomplete: 'off', autocapitalize: 'characters',
-    spellcheck: 'false', required: true,
-  });
-  const campoTipo = seletor({
-    id: 'transacao-tipo', rotulo: 'Operação', opcoes: [['COMPRA', 'Compra'], ['VENDA', 'Venda']], selecionado: 'COMPRA',
-  });
-  const campoQuantidade = campo({
-    id: 'transacao-quantidade', rotulo: 'Quantidade', inputmode: 'numeric', autocomplete: 'off', required: true,
-  });
-  const campoPreco = campo({
-    id: 'transacao-preco', rotulo: 'Preço unitário (R$)', inputmode: 'decimal', autocomplete: 'off', required: true,
-    placeholder: 'ex.: 38,50',
-  });
-  const campoTaxas = campo({
-    id: 'transacao-taxas', rotulo: 'Corretagem e taxas (R$, opcional)', inputmode: 'decimal', autocomplete: 'off',
-    placeholder: 'ex.: 4,90',
-  });
-  const campoData = campo({
-    id: 'transacao-data', rotulo: 'Data', tipo: 'date', max: hojeEmSaoPaulo(), value: hojeEmSaoPaulo(), required: true,
-  });
+  const campos = camposDaTransacao('transacao');
   const botaoRegistrar = el('button', { type: 'submit', classe: 'botao', texto: 'Registrar transação' });
   const formulario = el('form', { classe: 'formulario-grade', novalidate: true },
-    campoTicker.raiz, campoTipo.raiz, campoQuantidade.raiz, campoPreco.raiz, campoTaxas.raiz, campoData.raiz,
+    campos.raizes,
     el('div', { classe: 'campo campo-acao' }, botaoRegistrar));
 
   formulario.addEventListener('submit', async (evento) => {
     evento.preventDefault();
-    const ticker = normalizarTicker(campoTicker.entrada.value);
-    const quantidade = converterInteiroPositivo(campoQuantidade.entrada.value);
-    const preco = converterDecimalPositivo(campoPreco.entrada.value);
-    const textoDasTaxas = campoTaxas.entrada.value.trim();
-    const taxas = textoDasTaxas === '' ? 0 : converterDecimalNaoNegativo(textoDasTaxas);
-    const data = campoData.entrada.value;
-
-    const problemas = [];
-    if (!tickerValido(ticker)) problemas.push('Ticker inválido (exemplos: PETR4, HGLG11).');
-    if (quantidade === null) problemas.push('Quantidade deve ser um número inteiro maior que zero.');
-    if (preco === null) problemas.push('Preço deve ser maior que zero, com até 4 casas decimais (use vírgula: 38,50).');
-    if (taxas === null) problemas.push('Taxas devem ser zero ou mais, com até 4 casas decimais (use vírgula: 4,90).');
-    if (!data || data > hojeEmSaoPaulo()) problemas.push('Informe uma data que não seja futura.');
+    const { transacao: nova, problemas } = lerTransacao(campos.valores(), hojeEmSaoPaulo());
     if (problemas.length > 0) {
       mostrarAviso(areaMensagem, 'erro', 'Confira os campos:', problemas);
       return;
@@ -176,21 +144,18 @@ export function montarCarteira({ raiz, api }) {
 
     ocupar(botaoRegistrar, true, 'Registrando…');
     try {
-      const tipo = campoTipo.entrada.value;
-      const transacao = await api.registrarTransacao({ ticker, tipo, quantidade, preco, taxas, data });
+      const transacao = await api.registrarTransacao(nova);
       if (!montada) {
         return;
       }
       const posicao = transacao.posicaoAposTransacao;
       mostrarAviso(areaMensagem, 'sucesso',
-        `${tipo === 'COMPRA' ? 'Compra' : 'Venda'} de ${formatarNumero(transacao.quantidade, 0)} ${transacao.ticker} `
+        `${transacao.tipo === 'COMPRA' ? 'Compra' : 'Venda'} de ${formatarNumero(transacao.quantidade, 0)} ${transacao.ticker} `
         + `a ${formatarMoeda(transacao.preco)} em ${formatarData(transacao.data)} registrada.`,
         posicao.quantidade > 0
           ? [`Posição agora: ${formatarNumero(posicao.quantidade, 0)} a preço médio de ${formatarMoeda(posicao.precoMedio)}.`]
           : ['Posição encerrada.']);
-      campoQuantidade.entrada.value = '';
-      campoPreco.entrada.value = '';
-      campoTaxas.entrada.value = '';
+      campos.limparValores();
       carregarResumo();
       carregarPosicoes(0);
     } catch (erro) {
@@ -209,7 +174,7 @@ export function montarCarteira({ raiz, api }) {
     el('section', { 'aria-labelledby': 'titulo-posicoes' }, el('h2', { id: 'titulo-posicoes', texto: 'Posições' }), areaPosicoes),
     el('section', { 'aria-labelledby': 'titulo-transacao' },
       el('h2', { id: 'titulo-transacao', texto: 'Registrar transação' }),
-      el('p', { classe: 'nota', texto: 'Vale compra e venda retroativas. O preço médio é recalculado a partir de todas as transações, e a corretagem entra no custo (compras) ou abate o que você recebeu (vendas).' }),
+      el('p', { classe: 'nota', texto: 'Vale compra e venda retroativas. O preço médio é recalculado a partir de todas as transações, e a corretagem entra no custo (compras) ou abate o que você recebeu (vendas). Errou alguma? Corrija ou exclua na aba Histórico.' }),
       formulario, areaMensagem));
 
   carregarResumo();
