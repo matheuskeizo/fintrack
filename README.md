@@ -6,11 +6,13 @@ API REST de cotações e carteira de investimentos, feita em Java e Spring Boot.
 
 Projeto de estudo, sem fins comerciais. Os dados vêm de APIs gratuitas, podem ter atraso ou erro e não são recomendação de investimento.
 
-![Painel de cotações](docs/img/cotacoes.png)
+![Registro de uma compra, histórico, criação de um alerta e o e-mail chegando](docs/img/demo.gif)
 
-| Carteira | Histórico |
-|----------|-----------|
-| ![Carteira com posições e lucro](docs/img/carteira.png) | ![Histórico com o lucro de cada venda](docs/img/historico.png) |
+Na demonstração: registro uma compra, vejo o lucro no histórico e crio um alerta, que chega por e-mail.
+
+| Cotações | Carteira | Histórico |
+|----------|----------|-----------|
+| ![Painel de cotações](docs/img/cotacoes.png) | ![Carteira com posições e lucro](docs/img/carteira.png) | ![Histórico com o lucro de cada venda](docs/img/historico.png) |
 
 ## O que tem
 
