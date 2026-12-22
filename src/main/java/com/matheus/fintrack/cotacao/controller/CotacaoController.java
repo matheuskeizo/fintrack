@@ -3,7 +3,6 @@ package com.matheus.fintrack.cotacao.controller;
 import java.time.LocalDate;
 
 import org.springframework.format.annotation.DateTimeFormat;
-import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -16,12 +15,9 @@ import com.matheus.fintrack.cotacao.dto.VariacaoResponse;
 import com.matheus.fintrack.cotacao.service.CotacaoService;
 import com.matheus.fintrack.cotacao.service.HistoricoService;
 import com.matheus.fintrack.shared.dto.PaginaResponse;
-import com.matheus.fintrack.shared.dto.ProblemaResponse;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
-import io.swagger.v3.oas.annotations.media.Content;
-import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
@@ -43,10 +39,8 @@ public class CotacaoController {
             description = "Dólar comercial (USD-BRL). Usa a AwesomeAPI e, se ela falhar, a PTAX do Banco Central. "
                     + "Se nenhum provedor responder, devolve a última cotação salva com `desatualizada = true`.")
     @ApiResponse(responseCode = "200", description = "Cotação do dólar")
-    @ApiResponse(responseCode = "503", description = "PROVEDOR_INDISPONIVEL",
-            content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemaResponse.class)))
-    @ApiResponse(responseCode = "429", description = "LIMITE_DE_REQUISICOES",
-            content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemaResponse.class)))
+    @ApiResponse(responseCode = "503", description = "PROVEDOR_INDISPONIVEL")
+    @ApiResponse(responseCode = "429", description = "LIMITE_DE_REQUISICOES")
     @GetMapping("/dolar")
     public CotacaoResponse dolar() {
         return service.buscarDolar();
@@ -57,14 +51,10 @@ public class CotacaoController {
             description = "Consulta a brapi (com cache no Redis: 5 minutos no pregão, 1 hora fora dele) e grava a cotação "
                     + "no histórico. Se a brapi falhar, devolve a última cotação salva com `desatualizada = true`.")
     @ApiResponse(responseCode = "200", description = "Cotação encontrada")
-    @ApiResponse(responseCode = "400", description = "TICKER_INVALIDO",
-            content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemaResponse.class)))
-    @ApiResponse(responseCode = "404", description = "ATIVO_NAO_ENCONTRADO",
-            content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemaResponse.class)))
-    @ApiResponse(responseCode = "503", description = "PROVEDOR_INDISPONIVEL",
-            content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemaResponse.class)))
-    @ApiResponse(responseCode = "429", description = "LIMITE_DE_REQUISICOES",
-            content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemaResponse.class)))
+    @ApiResponse(responseCode = "400", description = "TICKER_INVALIDO")
+    @ApiResponse(responseCode = "404", description = "ATIVO_NAO_ENCONTRADO")
+    @ApiResponse(responseCode = "503", description = "PROVEDOR_INDISPONIVEL")
+    @ApiResponse(responseCode = "429", description = "LIMITE_DE_REQUISICOES")
     @GetMapping("/{ticker}")
     public CotacaoResponse atual(
             @Parameter(description = "Código do ativo (maiúsculas ou minúsculas)", example = "PETR4")
@@ -77,12 +67,9 @@ public class CotacaoController {
             description = "Cotações que a FinTrack já coletou do ativo, da mais recente para a mais antiga. "
                     + "Sem `de` e `ate`, devolve os últimos 30 dias. O intervalo pode ter no máximo 366 dias.")
     @ApiResponse(responseCode = "200", description = "Página do histórico")
-    @ApiResponse(responseCode = "400", description = "PARAMETRO_INVALIDO",
-            content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemaResponse.class)))
-    @ApiResponse(responseCode = "404", description = "ATIVO_NAO_ENCONTRADO",
-            content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemaResponse.class)))
-    @ApiResponse(responseCode = "429", description = "LIMITE_DE_REQUISICOES",
-            content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemaResponse.class)))
+    @ApiResponse(responseCode = "400", description = "PARAMETRO_INVALIDO")
+    @ApiResponse(responseCode = "404", description = "ATIVO_NAO_ENCONTRADO")
+    @ApiResponse(responseCode = "429", description = "LIMITE_DE_REQUISICOES")
     @GetMapping("/{ticker}/historico")
     public PaginaResponse<CotacaoResponse> historico(
             @Parameter(description = "Código do ativo", example = "PETR4")
@@ -104,14 +91,10 @@ public class CotacaoController {
                     + "Se o histórico for mais curto que o período, usa a cotação mais antiga disponível e "
                     + "marca `periodoCompleto = false`.")
     @ApiResponse(responseCode = "200", description = "Variação calculada")
-    @ApiResponse(responseCode = "400", description = "PARAMETRO_INVALIDO",
-            content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemaResponse.class)))
-    @ApiResponse(responseCode = "404", description = "ATIVO_NAO_ENCONTRADO",
-            content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemaResponse.class)))
-    @ApiResponse(responseCode = "422", description = "HISTORICO_INSUFICIENTE",
-            content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemaResponse.class)))
-    @ApiResponse(responseCode = "429", description = "LIMITE_DE_REQUISICOES",
-            content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemaResponse.class)))
+    @ApiResponse(responseCode = "400", description = "PARAMETRO_INVALIDO")
+    @ApiResponse(responseCode = "404", description = "ATIVO_NAO_ENCONTRADO")
+    @ApiResponse(responseCode = "422", description = "HISTORICO_INSUFICIENTE")
+    @ApiResponse(responseCode = "429", description = "LIMITE_DE_REQUISICOES")
     @GetMapping("/{ticker}/variacao")
     public VariacaoResponse variacao(
             @Parameter(description = "Código do ativo", example = "PETR4")

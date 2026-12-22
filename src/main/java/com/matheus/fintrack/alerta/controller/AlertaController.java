@@ -3,7 +3,6 @@ package com.matheus.fintrack.alerta.controller;
 import java.security.Principal;
 
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -19,12 +18,9 @@ import com.matheus.fintrack.alerta.dto.AlertaResponse;
 import com.matheus.fintrack.alerta.service.AlertaService;
 import com.matheus.fintrack.config.OpenApiConfig;
 import com.matheus.fintrack.shared.dto.PaginaResponse;
-import com.matheus.fintrack.shared.dto.ProblemaResponse;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
-import io.swagger.v3.oas.annotations.media.Content;
-import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -48,16 +44,11 @@ public class AlertaController {
                     + "`ABAIXO`: menor ou igual). Cada alerta dispara uma vez só e depois fica encerrado. "
                     + "A verificação roda a cada minuto sobre a última cotação coletada. Limite de 20 alertas ativos por usuário.")
     @ApiResponse(responseCode = "201", description = "Alerta criado")
-    @ApiResponse(responseCode = "400", description = "DADOS_INVALIDOS, CORPO_INVALIDO ou TICKER_INVALIDO",
-            content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemaResponse.class)))
-    @ApiResponse(responseCode = "401", description = "NAO_AUTENTICADO",
-            content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemaResponse.class)))
-    @ApiResponse(responseCode = "404", description = "ATIVO_NAO_ENCONTRADO",
-            content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemaResponse.class)))
-    @ApiResponse(responseCode = "422", description = "LIMITE_DE_ALERTAS_ATINGIDO",
-            content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemaResponse.class)))
-    @ApiResponse(responseCode = "503", description = "PROVEDOR_INDISPONIVEL",
-            content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemaResponse.class)))
+    @ApiResponse(responseCode = "400", description = "DADOS_INVALIDOS, CORPO_INVALIDO ou TICKER_INVALIDO")
+    @ApiResponse(responseCode = "401", description = "NAO_AUTENTICADO")
+    @ApiResponse(responseCode = "404", description = "ATIVO_NAO_ENCONTRADO")
+    @ApiResponse(responseCode = "422", description = "LIMITE_DE_ALERTAS_ATINGIDO")
+    @ApiResponse(responseCode = "503", description = "PROVEDOR_INDISPONIVEL")
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public AlertaResponse criar(Principal principal, @Valid @RequestBody AlertaRequest request) {
@@ -68,10 +59,8 @@ public class AlertaController {
             summary = "Listar os alertas do usuário",
             description = "Todos os alertas (ativos e já disparados), do mais recente para o mais antigo.")
     @ApiResponse(responseCode = "200", description = "Página de alertas")
-    @ApiResponse(responseCode = "400", description = "PARAMETRO_INVALIDO",
-            content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemaResponse.class)))
-    @ApiResponse(responseCode = "401", description = "NAO_AUTENTICADO",
-            content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemaResponse.class)))
+    @ApiResponse(responseCode = "400", description = "PARAMETRO_INVALIDO")
+    @ApiResponse(responseCode = "401", description = "NAO_AUTENTICADO")
     @GetMapping
     public PaginaResponse<AlertaResponse> listar(
             Principal principal,
@@ -86,10 +75,8 @@ public class AlertaController {
             summary = "Remover um alerta",
             description = "Remove um alerta do próprio usuário, ativo ou já disparado.")
     @ApiResponse(responseCode = "204", description = "Alerta removido")
-    @ApiResponse(responseCode = "401", description = "NAO_AUTENTICADO",
-            content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemaResponse.class)))
-    @ApiResponse(responseCode = "404", description = "ALERTA_NAO_ENCONTRADO",
-            content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemaResponse.class)))
+    @ApiResponse(responseCode = "401", description = "NAO_AUTENTICADO")
+    @ApiResponse(responseCode = "404", description = "ALERTA_NAO_ENCONTRADO")
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void remover(
