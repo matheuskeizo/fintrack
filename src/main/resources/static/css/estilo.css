@@ -156,6 +156,7 @@ main:focus { outline: none; }
 
 .sentido-positivo { color: var(--positivo); }
 .sentido-negativo { color: var(--negativo); }
+.sentido-neutro { color: var(--texto-suave); }
 
 /* botões e formulários */
 
@@ -194,6 +195,8 @@ main:focus { outline: none; }
 .formulario-linha { display: flex; flex-wrap: wrap; gap: .75rem; align-items: flex-end; margin-bottom: .5rem; }
 .formulario-linha .campo { flex: 1 1 260px; }
 .formulario-grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: .75rem; align-items: end; }
+.filtros { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
+.filtros .botao { padding-left: .5rem; padding-right: .5rem; }
 .formulario-coluna { display: flex; flex-direction: column; gap: .75rem; }
 .formulario-coluna h2 { margin: 0; }
 
@@ -224,6 +227,7 @@ main:focus { outline: none; }
 .tabela .acoes { text-align: right; }
 .acoes-botoes { display: flex; flex-direction: column; gap: .3rem; }
 .acoes-botoes .botao { font-size: .85rem; padding: .2rem .6rem; }
+.acoes-botoes .botao:not(:hover) { border-color: transparent; }
 .tabela small { font-weight: 400; }
 .formulario-grade ~ div .tabela-rolagem { margin-top: .75rem; }
 .ticker { font-weight: 800; }
@@ -298,6 +302,7 @@ main:focus { outline: none; }
 @media (max-width: 560px) {
   h1 { font-size: 1.35rem; }
   .preco-grande { font-size: 1.7rem; }
+  .metrica-valor { font-size: 1.1rem; white-space: nowrap; }
   .menu { order: 3; flex-basis: 100%; }
   .conta { margin-left: auto; }
 }

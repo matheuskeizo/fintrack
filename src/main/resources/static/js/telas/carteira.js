@@ -4,7 +4,7 @@ import {
 } from '../componentes.js';
 import { acrescentar, el, limpar } from '../dom.js';
 import {
-  formatarData, formatarMoeda, formatarNumero, formatarPercentual, hojeEmSaoPaulo, sentidoDaVariacao,
+  contar, formatarData, formatarMoeda, formatarNumero, formatarPercentual, hojeEmSaoPaulo, sentidoDaVariacao,
 } from '../formatacao.js';
 import { lerTransacao } from '../transacao.js';
 
@@ -73,7 +73,7 @@ export function montarCarteira({ raiz, api }) {
     }
     if (resumo.posicoesSemCotacao > 0) {
       acrescentar(areaResumo, aviso('alerta',
-        `${resumo.posicoesSemCotacao} posição(ões) estão sem cotação no momento e ficam fora de "Total investido" e "Valor atual".`));
+        `${contar(resumo.posicoesSemCotacao, 'posição', 'posições')} sem cotação no momento, fora de "Total investido" e "Valor atual".`));
     }
     if (resumo.cotacoesDesatualizadas) {
       acrescentar(areaResumo, aviso('alerta', 'Algumas cotações usadas no resumo estão desatualizadas (os provedores estão instáveis).'));

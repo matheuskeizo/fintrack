@@ -54,6 +54,10 @@ export function formatarVolume(valor) {
   return formatadorDeNumero('volume', { maximumFractionDigits: 0 }).format(valor);
 }
 
+export function contar(quantidade, singular, plural = `${singular}s`) {
+  return `${formatarNumero(quantidade, 0)} ${quantidade === 1 ? singular : plural}`;
+}
+
 function partesDaData(data, opcoes) {
   const partes = {};
   for (const parte of new Intl.DateTimeFormat(LOCALE, { timeZone: FUSO, ...opcoes }).formatToParts(data)) {

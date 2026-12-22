@@ -4,7 +4,7 @@ import {
 } from '../componentes.js';
 import { acrescentar, el, limpar } from '../dom.js';
 import {
-  formatarData, formatarMes, formatarMoeda, formatarNumero, hojeEmSaoPaulo, normalizarTicker,
+  contar, formatarData, formatarMes, formatarMoeda, formatarNumero, hojeEmSaoPaulo, normalizarTicker,
   sentidoDaVariacao, tickerValido, TRACO,
 } from '../formatacao.js';
 import { modalidadesDoMes, situacaoDaModalidade } from '../imposto.js';
@@ -48,13 +48,13 @@ export function montarHistorico({ raiz, api }) {
     acrescentar(areaResumo, el('div', { classe: 'grade-metricas' },
       cartaoMetrica({
         rotulo: 'Total comprado', valor: formatarMoeda(resumo.totalComprado),
-        detalhe: `${formatarNumero(resumo.compras, 0)} compra(s)`,
+        detalhe: contar(resumo.compras, 'compra'),
       }),
       cartaoMetrica({
-        rotulo: 'Quanto pagou pelo que vendeu', valor: formatarMoeda(resumo.custoDasVendas),
-        detalhe: `${formatarNumero(resumo.vendas, 0)} venda(s)`,
+        rotulo: 'Custo do que vendeu', valor: formatarMoeda(resumo.custoDasVendas),
+        detalhe: contar(resumo.vendas, 'venda'),
       }),
-      cartaoMetrica({ rotulo: 'Total recebido nas vendas', valor: formatarMoeda(resumo.totalVendido) }),
+      cartaoMetrica({ rotulo: 'Recebido nas vendas', valor: formatarMoeda(resumo.totalVendido) }),
       cartaoMetrica({
         rotulo: 'Lucro realizado', valor: formatarMoeda(resumo.lucroRealizado), sentido: sentidoDaVariacao(resumo.lucroRealizado),
       }),
@@ -218,7 +218,7 @@ export function montarHistorico({ raiz, api }) {
   const campoAte = campo({ id: 'filtro-ate', rotulo: 'Até', tipo: 'date', max: hojeEmSaoPaulo() });
   const botaoFiltrar = el('button', { type: 'submit', classe: 'botao', texto: 'Filtrar' });
   const botaoLimpar = el('button', { type: 'button', classe: 'botao botao-secundario', texto: 'Limpar filtros' });
-  const formulario = el('form', { classe: 'formulario-grade', novalidate: true },
+  const formulario = el('form', { classe: 'formulario-grade filtros', novalidate: true },
     campoTicker.raiz, campoTipo.raiz, campoDe.raiz, campoAte.raiz,
     el('div', { classe: 'campo campo-acao' }, botaoFiltrar),
     el('div', { classe: 'campo campo-acao' }, botaoLimpar));

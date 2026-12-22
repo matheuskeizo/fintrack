@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import {
-  converterDecimalNaoNegativo, converterDecimalPositivo, converterInteiroPositivo, formatarData, formatarDataHora,
+  contar, converterDecimalNaoNegativo, converterDecimalPositivo, converterInteiroPositivo, formatarData, formatarDataHora,
   formatarMes, formatarMoeda, formatarNumero, formatarPercentual, formatarVolume, hojeEmSaoPaulo, nomeDoTipo,
   normalizarTicker, sentidoDaVariacao, tickerValido, TRACO,
 } from '../../main/resources/static/js/formatacao.js';
@@ -137,4 +137,11 @@ test('mostra o tipo do ativo em português, sem mexer em tipo desconhecido', () 
   assert.equal(nomeDoTipo('FII'), 'FII');
   assert.equal(nomeDoTipo('MOEDA'), 'Moeda');
   assert.equal(nomeDoTipo('ETF'), 'ETF');
+});
+
+test('conta no singular e no plural', () => {
+  assert.equal(contar(0, 'venda'), '0 vendas');
+  assert.equal(contar(1, 'venda'), '1 venda');
+  assert.equal(contar(1200, 'venda'), '1.200 vendas');
+  assert.equal(contar(2, 'posição', 'posições'), '2 posições');
 });
