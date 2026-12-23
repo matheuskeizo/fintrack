@@ -2,35 +2,43 @@
 
 ## Cotações
 
-Um job (`@Scheduled`, fuso `America/Sao_Paulo`) roda a cada 30 minutos, de segunda a sexta, das 10h às 18h30, menos nos feriados configurados. Coleta o dólar e os primeiros 20 ativos cadastrados, um de cada vez e com pausa entre as chamadas (a brapi grátis aceita uma requisição por vez); a falha de um ativo não derruba os outros. O cache no Redis dura 5 minutos para ações em horário de pregão, 1 hora fora dele e 1 minuto para o dólar; se o Redis cair, a aplicação segue e trata o cache como vazio. Cada provedor tem retry com backoff e circuit breaker próprios (Resilience4j), e só falha transitória (rede, timeout, HTTP 5xx) é repetida. O dólar tem fallback AwesomeAPI, depois BCB (PTAX). Um índice único `(ativo_id, cotado_em, fonte)` evita gravar duas vezes a mesma cotação.
+A cada 30 minutos, no horário do pregão, um job coleta o dólar e os 20 primeiros ativos cadastrados. As chamadas são uma de cada vez porque a brapi grátis só aceita assim. Se um ativo falha, os outros seguem.
 
-Conta da cota da brapi (15.000 requisições por mês no plano grátis): 18 ciclos por dia útil × 20 ativos × 22 dias dá 7.920. O histórico do painel (12 ativos × 2 buscas por dia × 30 dias, com cache de 12 horas) soma até 720. Fica perto de 8.600, sem contar as cotações buscadas por quem visita o painel, que só têm o limite por IP descrito abaixo.
+Consulta de cotação passa primeiro pelo Redis (5 minutos para ações com o pregão aberto, 1 hora com ele fechado, 1 minuto para o dólar). Se o Redis cair, a aplicação continua, só que sem cache. O dólar vem da AwesomeAPI e, se ela falhar, do Banco Central.
+
+A brapi dá 15.000 requisições por mês. A coleta gasta umas 8.000 (18 por dia × 20 ativos × 22 dias) e o gráfico do painel, até 720. O resto fica para quem visita.
 
 ## Painel e WebSocket
 
-`GET /cotacoes/painel` devolve, para cada ativo, a cotação atual, os fechamentos dos últimos 30 dias e estatísticas (mínima, máxima, variação em 5 pregões e no período, volume médio). Entram primeiro os de `painel.ativos-iniciais` e depois os que o sistema já conhece, até `painel.max-ativos`. A série vem da brapi e fica 12 horas no Redis; se o histórico do provedor falhar, o painel usa as cotações que a própria aplicação coletou e marca o cartão como `coletado`. Quando a coleta traz uma cotação nova, a aplicação publica um evento e o WebSocket repassa a quem está conectado, só se o horário ou o preço mudaram. O servidor manda um `PULSO` a cada 25 segundos para proxies não derrubarem a conexão, ignora o que o navegador enviar, aceita só a mesma origem e desconecta cliente lento. O navegador reconecta sozinho (1 s, 2 s, 4 s... até 30 s).
+O gráfico usa os fechamentos dos últimos 30 dias da brapi, guardados por 12 horas. Se ela não responder, usa as cotações que a própria aplicação já coletou.
+
+Quando a coleta traz um preço novo, o WebSocket avisa os navegadores abertos. Se a conexão cai, o navegador tenta de novo sozinho, esperando cada vez mais, até 30 segundos. O servidor manda um sinal a cada 25 segundos porque proxies derrubam conexão parada.
 
 ## Carteira
 
-A posição de cada ativo é recalculada do zero a partir de todas as transações, em ordem de data (no mesmo dia, compras antes de vendas). Assim uma transação retroativa fica certa e uma venda maior que a posição naquela data é recusada (422) sem gravar nada. O custo da venda é a fatia do custo total (`custo total × vendidas ÷ em carteira`, 4 casas); vendendo tudo, leva o custo inteiro, então custos das vendas mais o que sobrou sempre fecham com o total comprado. Taxas de compra entram no custo e taxas de venda abatem o que foi recebido. Valores são `BigDecimal` com `HALF_UP`. O registro trava a linha da posição (`SELECT ... FOR UPDATE`) e a chamada HTTP ao provedor acontece fora da transação. Em dólares, a conversão usa o dólar de agora, não o da data da compra.
+A posição não é atualizada aos poucos: a cada compra, venda, correção ou exclusão, ela é recalculada do zero com todas as transações em ordem de data. Assim dá para registrar uma compra esquecida do mês passado e o preço médio sai certo. Se alguma venda ficar sem saldo, nada é gravado e a API responde 422.
 
-Corrigir ou excluir uma transação segue o mesmo caminho: trava a posição, muda a transação e recalcula tudo. Se alguma venda ficar sem saldo, a operação inteira é desfeita (422).
+A taxa da compra entra no custo e a da venda sai do que foi recebido. Quando a posição é zerada, a última venda leva todo o custo que sobrou, para não ficar centavo perdido no arredondamento.
+
+Duas operações ao mesmo tempo no mesmo ativo esperam uma pela outra (`SELECT ... FOR UPDATE`). Os valores em dólar usam a cotação de agora, não a do dia da compra.
 
 ## Imposto estimado
 
-Modelo simples de swing trade, por mês e por modalidade. Ações: 15% sobre o lucro, isento se o total vendido no mês for até R$ 20.000. FIIs: 20%, sem isenção. Prejuízo fica guardado e só abate lucro da mesma modalidade, e mês isento não consome o prejuízo guardado. Day trade só é sinalizado. Fora do escopo: IRRF, valor mínimo do DARF, ETFs, BDRs, desdobramentos e bonificações. É educativo e não substitui o cálculo oficial nem um contador.
+Só swing trade, mês a mês. Ações pagam 15% do lucro e são isentas se as vendas do mês somarem até R$ 20.000. FIIs pagam 20%, sem isenção. Prejuízo abate lucro futuro do mesmo tipo.
+
+Day trade é avisado, mas não calculado. Também ficaram de fora IRRF, DARF mínimo, ETFs, BDRs, desdobramentos e bonificações. Não substitui o cálculo oficial.
 
 ## Alertas
 
-`ACIMA` dispara quando o preço atinge ou passa do alvo, e `ABAIXO` quando atinge ou cai abaixo; cada alerta dispara uma vez e guarda `disparadoEm` e `precoNoDisparo`. Um job a cada minuto lê a última cotação salva no banco (não chama API externa), então o alerta reage à última coleta; cotações com mais de 5 dias são ignoradas. Antes do e-mail, o job reivindica o alerta com um `UPDATE ... WHERE ativo = true`, que só uma rodada consegue ganhar, e se o SMTP falhar o alerta é reativado para tentar de novo. O banco ainda confere a regra com `CHECK (ativo = (disparado_em IS NULL))`. Limite de 20 alertas ativos por usuário.
+Um job olha a cada minuto a última cotação salva no banco, então o alerta só reage depois de uma coleta. Cotação com mais de 5 dias é ignorada. Cada alerta dispara uma vez.
 
-## Autenticação
+Antes de mandar o e-mail, o alerta é marcado como disparado no banco, para não sair duas vezes. Se o envio falhar, ele volta a ficar ativo e tenta de novo no minuto seguinte.
 
-JWT HS256 validado pelo Spring Security (resource server), com o id do usuário no `sub`. O segredo vem só de variável de ambiente e a aplicação não sobe com segredo curto. Senhas ficam como hash BCrypt. O login responde igual para e-mail inexistente e senha errada, e gasta o mesmo trabalho de hash nos dois casos. Não há refresh token nem revogação.
+## Login e limite de requisições
 
-## Limite de requisições
+O login devolve um JWT de 1 hora e as senhas ficam com BCrypt. A resposta é igual para e-mail que não existe e senha errada, para ninguém descobrir quem tem conta. Não tem refresh token.
 
-Por IP e por minuto do relógio: 10 em `/auth/**` (dificulta adivinhar senha) e 60 em `/cotacoes/**` (protege a cota da brapi). A contagem fica no Redis e, se ele cair, as requisições passam. Não é um teto global: muitos IPs juntos ainda podem gastar a cota.
+Por IP, são 10 requisições por minuto no login e 60 nas cotações. A contagem fica no Redis; se ele cair, as requisições passam.
 
 ## Modelo de dados
 
@@ -104,9 +112,9 @@ erDiagram
 | Alertas | `#/alertas` | sim | cria, lista e remove alertas |
 | Acesso | `#/entrar` | não | entrar ou criar conta |
 
-A tela é montada com `createElement` e texto puro, nunca com HTML vindo de dados, e a página tem CSP. O token fica no `sessionStorage`, que some quando a aba fecha. As funções que não dependem da tela ficam em arquivos separados para testar em Node. O carrossel pausa com o mouse ou o foco em cima, com a aba escondida e para quem usa `prefers-reduced-motion`.
+Nenhum dado da API vira HTML: a tela é montada com `createElement` e texto puro. O token fica no `sessionStorage`, que some quando a aba fecha.
 
-O WebSocket não usa STOMP porque o painel só recebe. As conexões ficam na memória, então só funciona com uma instância da API.
+As conexões do WebSocket ficam na memória, então só funciona com uma instância da API.
 
 ## Configuração
 

@@ -97,8 +97,6 @@ flowchart LR
     svc -->|SMTP| mail["Mailpit (local)<br/>ou um SMTP de verdade"]
 ```
 
-Uma consulta de cotação (`GET /cotacoes/PETR4`) olha o cache primeiro; se não achar, pergunta ao provedor e grava no histórico; se o provedor falhar, devolve a última cotação salva marcada como `desatualizada`. Só responde 503 se nunca houve cotação daquele ativo.
-
 Mais detalhes: [como funciona por dentro](docs/como-funciona.md), [endpoints e códigos de erro](docs/api.md) e [deploy](docs/deploy.md).
 
 ## Decisões
@@ -124,8 +122,8 @@ Fiz este projeto nas férias, com meus conhecimentos e com apoio de IA na escrit
 
 ## Limitações e próximos passos
 
-- Os dados têm cerca de 30 minutos de atraso e não há garantia de disponibilidade. Não existe API pública e gratuita de cotações da B3 em tempo real; a interface `CotacaoProvider` permite plugar um distribuidor licenciado no futuro.
+- As cotações têm cerca de 30 minutos de atraso. Não achei API gratuita da B3 em tempo real.
 - A coleta atualiza só os 20 primeiros ativos cadastrados.
 - Sem refresh token, sem proventos, desdobramentos ou frações de ação, e o imposto é só uma estimativa.
 - O front não tem teste de tela (end-to-end); só as funções puras são testadas.
-- Próximos passos: notícias de alta e queda na aba Alertas e, se fizer sentido, exportação da carteira e métricas com Prometheus e Grafana.
+- Próximos passos: notícias de alta e queda na aba Alertas e exportação da carteira.
