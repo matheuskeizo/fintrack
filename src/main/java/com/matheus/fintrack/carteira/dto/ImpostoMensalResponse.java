@@ -5,13 +5,11 @@ import java.util.List;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 
-@Schema(description = "Estimativa de imposto de um mês que teve vendas")
 public record ImpostoMensalResponse(
         @Schema(description = "Mês de apuração, AAAA-MM", example = "2026-11")
         String mes,
         @Schema(description = "Ações (swing trade)")
         ModalidadeDoImpostoResponse acoes,
-        @Schema(description = "Fundos imobiliários")
         ModalidadeDoImpostoResponse fiis,
         @Schema(description = "Imposto estimado do mês, ações + FIIs (R$)", example = "0.0000")
         BigDecimal impostoTotal,

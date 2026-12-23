@@ -8,15 +8,14 @@ import io.swagger.v3.oas.annotations.media.Schema;
 
 @Schema(description = "Posição aberta da carteira, valorizada pela cotação atual")
 public record PosicaoResponse(
-        @Schema(description = "Código do ativo", example = "PETR4")
+        @Schema(example = "PETR4")
         String ticker,
-        @Schema(description = "Nome do ativo", example = "PETROBRAS PN N2")
+        @Schema(example = "PETROBRAS PN N2")
         String nome,
-        @Schema(description = "Tipo do ativo")
         TipoAtivo tipo,
-        @Schema(description = "Quantidade em carteira", example = "150")
+        @Schema(example = "150")
         long quantidade,
-        @Schema(description = "Preço médio de compra (R$)", example = "35.0000")
+        @Schema(example = "35.0000")
         BigDecimal precoMedio,
         @Schema(description = "Quantidade x preço médio (R$)", example = "5250.0000")
         BigDecimal custoTotal,

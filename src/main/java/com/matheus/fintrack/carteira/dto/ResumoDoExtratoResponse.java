@@ -6,9 +6,9 @@ import io.swagger.v3.oas.annotations.media.Schema;
 
 @Schema(description = "Totais das transações que passaram pelos filtros (todas as páginas, não só a atual)")
 public record ResumoDoExtratoResponse(
-        @Schema(description = "Quantidade de compras", example = "3")
+        @Schema(example = "3")
         int compras,
-        @Schema(description = "Quantidade de vendas", example = "2")
+        @Schema(example = "2")
         int vendas,
         @Schema(description = "Total gasto nas compras, com taxas (R$)", example = "9000.0000")
         BigDecimal totalComprado,

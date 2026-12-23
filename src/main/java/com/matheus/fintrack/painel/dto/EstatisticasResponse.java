@@ -4,7 +4,6 @@ import java.math.BigDecimal;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 
-@Schema(description = "Estatísticas do ativo no período do gráfico")
 public record EstatisticasResponse(
         @Schema(description = "Menor fechamento do período (R$)", example = "35.10")
         BigDecimal minima,

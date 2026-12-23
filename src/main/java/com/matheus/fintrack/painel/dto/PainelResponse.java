@@ -5,7 +5,6 @@ import java.util.List;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 
-@Schema(description = "Painel de ativos (alimenta o carrossel do front-end)")
 public record PainelResponse(
         @Schema(description = "Momento em que o painel foi montado (UTC)", example = "2026-11-24T17:08:12Z")
         Instant geradoEm,

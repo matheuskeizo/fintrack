@@ -11,7 +11,6 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 
-@Schema(description = "Alerta de preço a criar")
 public record AlertaRequest(
         @Schema(description = "Código da ação, FII ou USD-BRL", example = "PETR4")
         @NotBlank @Size(max = 20) String ticker,

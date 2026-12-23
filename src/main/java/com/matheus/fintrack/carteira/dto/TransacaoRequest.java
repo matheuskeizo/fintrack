@@ -14,11 +14,9 @@ import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 
-@Schema(description = "Compra ou venda a registrar na carteira")
 public record TransacaoRequest(
         @Schema(description = "Código da ação ou FII (moedas não são aceitas)", example = "PETR4")
         @NotBlank @Size(max = 20) String ticker,
-        @Schema(description = "COMPRA ou VENDA")
         @NotNull TipoTransacao tipo,
         @Schema(description = "Quantidade de cotas ou ações (número inteiro, maior que zero)", example = "100")
         @NotNull @Positive @Max(1_000_000_000) Long quantidade,

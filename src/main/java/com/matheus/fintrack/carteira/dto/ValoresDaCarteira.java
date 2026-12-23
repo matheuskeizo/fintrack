@@ -7,7 +7,6 @@ import com.matheus.fintrack.shared.EscalaMonetaria;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 
-@Schema(description = "Totais da carteira em uma moeda")
 public record ValoresDaCarteira(
         @Schema(description = "Custo das posições abertas que têm cotação", example = "5250.0000")
         BigDecimal totalInvestido,
@@ -19,7 +18,7 @@ public record ValoresDaCarteira(
         BigDecimal lucroNaoRealizadoPercentual,
         @Schema(description = "Lucro (ou prejuízo) já realizado com vendas, incluindo posições já encerradas", example = "500.0000")
         BigDecimal lucroRealizado,
-        @Schema(description = "Lucro realizado mais não realizado", example = "1250.0000")
+        @Schema(example = "1250.0000")
         BigDecimal lucroTotal) {
 
     public ValoresDaCarteira emDolares(BigDecimal cotacaoDolar) {
