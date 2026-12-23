@@ -16,16 +16,15 @@ Na demonstração: registro uma compra, vejo o lucro no histórico e crio um ale
 
 ## O que tem
 
-- Cotações de ações, FIIs e dólar, com cache no Redis e fallback quando um provedor cai
-- Histórico próprio de cotações (coletado a cada 30 minutos no horário do pregão) e variação por período
+- Cotações de ações, FIIs e dólar, com cache no Redis. Se o provedor cair, mostra a última cotação salva
+- Histórico próprio de cotações, coletado a cada 30 minutos no horário do pregão
 - Cadastro e login com JWT
-- Carteira: compras e vendas com corretagem opcional, preço médio, lucro realizado e não realizado, em reais e em dólares
-- Correção e exclusão de transações, com a posição recalculada
-- Histórico de transações com o lucro de cada venda e estimativa de imposto de renda mês a mês (educativa)
-- Alertas de preço (acima ou abaixo de um valor) por e-mail
-- Painel de ativos em carrossel, atualizado por WebSocket quando chega cotação nova
-- Limite de requisições por IP no login e nas cotações públicas
-- Front-end simples servido pela própria API, e Swagger UI
+- Carteira com preço médio e lucro, em reais e em dólares. Dá para corrigir ou excluir uma transação e tudo é recalculado
+- Lucro de cada venda e estimativa do imposto de renda mês a mês
+- Alertas de preço por e-mail
+- Painel que se atualiza sozinho por WebSocket quando chega cotação nova
+- Limite de requisições por IP
+- Front-end servido pela própria API, e Swagger UI
 
 ## Stack
 
@@ -104,7 +103,7 @@ Mais detalhes: [como funciona por dentro](docs/como-funciona.md), [endpoints e c
 
 ## Decisões
 
-- Fiz um monólito dividido por assunto. Para um projeto de uma pessoa só, microsserviço seria trabalho à toa.
+- É um monólito dividido por assunto. Para um projeto de uma pessoa só, microsserviços só dariam mais trabalho.
 - Os testes de integração usam Postgres e não H2, porque `CHECK`, índice parcial e `TIMESTAMPTZ` se comportam diferente nos dois.
 - O retry só vale para falha passageira. Repetir a chamada com token inválido ou cota estourada só piora.
 - Os alertas são avaliados todo minuto, então leem a última cotação do banco em vez de gastar a cota da brapi.
