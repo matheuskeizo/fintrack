@@ -1,0 +1,48 @@
+# uso: docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+
+services:
+  postgres:
+    restart: unless-stopped
+
+  redis:
+    restart: unless-stopped
+
+  mailpit:
+    profiles: ["local"]
+
+  app:
+    restart: unless-stopped
+    # só o Caddy fala com a API
+    ports: !reset []
+    depends_on: !override
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      SERVER_FORWARDHEADERSSTRATEGY: native
+      MAIL_HOST: ${SMTP_HOST:?Defina SMTP_HOST no arquivo .env}
+      MAILPIT_SMTP_PORT: ${SMTP_PORT:-587}
+      SPRING_MAIL_USERNAME: ${SMTP_USUARIO:?Defina SMTP_USUARIO no arquivo .env}
+      SPRING_MAIL_PASSWORD: ${SMTP_SENHA:?Defina SMTP_SENHA no arquivo .env}
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH: "true"
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE: "true"
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_REQUIRED: "true"
+      FINTRACK_ALERTAS_REMETENTE: ${EMAIL_REMETENTE:?Defina EMAIL_REMETENTE no arquivo .env}
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - app
+    environment:
+      DOMINIO: ${DOMINIO:?Defina DOMINIO no arquivo .env}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+
+volumes:
+  caddy_data:

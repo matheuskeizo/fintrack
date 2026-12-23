@@ -1,10 +1,40 @@
 # Deploy
 
-Não fiz deploy, então o que segue é o que eu faria, não algo que testei. A opção que mais combina com o projeto (jobs agendados, Postgres e Redis) é uma VM sempre ligada rodando o mesmo `docker compose up -d --build` (o nível "Always Free" da Oracle Cloud é uma possibilidade; confira os limites atuais na documentação deles). Antes de subir:
+O projeto roda numa VM Linux com Docker. O `docker-compose.prod.yml` completa o compose normal: coloca o Caddy na frente com HTTPS automático, fecha a porta da API para fora e troca o Mailpit por um SMTP de verdade.
 
-1. Gerar um `JWT_SECRET` e uma senha de banco novos, nunca reaproveitar os locais.
-2. Abrir para a internet só a porta da API; o compose já prende Postgres, Redis e Mailpit em `127.0.0.1`.
-3. Usar HTTPS. Se houver proxy reverso, ele precisa repassar o upgrade de WebSocket em `/ws/cotacoes` e manter o `Host` original (o servidor só aceita a mesma origem). Também defina `SERVER_FORWARDHEADERSSTRATEGY=native` no `.env`: sem isso, o limite de requisições enxerga todo mundo com o IP do proxy. Só use com um proxy na frente, porque o cabeçalho pode ser forjado por quem acessa a API direto. Não testei com proxy.
-4. O Mailpit não envia e-mail de verdade. Para alertas reais, apontar `SPRING_MAIL_*` para um SMTP de verdade (e listar essas variáveis no `environment` do serviço `app`).
+Testei essa configuração na minha máquina (HTTPS, WebSocket, limite por IP e e-mail com TLS), mas ainda não num servidor.
 
-O plano grátis do Render serve só para demonstração: o serviço dorme sem uso (e os jobs param), o Postgres grátis expira e a saída SMTP nas portas comuns é bloqueada.
+## O que precisa
+
+- uma VM ligada o tempo todo, com 2 GB de RAM (a API sozinha usa perto de 600 MB) e as portas 80 e 443 abertas
+- um domínio ou subdomínio apontando para o IP dela
+- usuário e senha de um SMTP que aceite STARTTLS, em geral na porta 587
+
+Planos grátis que dormem sem uso não servem, porque os jobs de coleta e de alerta param junto.
+
+## Passo a passo
+
+Na VM, com Docker e Compose 2.24.4 ou mais novo:
+
+```bash
+git clone https://github.com/matheuskeizo/fintrack.git
+cd fintrack
+cp .env.example .env
+```
+
+No `.env`, preencha o bloco do deploy e gere uma senha de banco e um `JWT_SECRET` novos (`openssl rand -base64 48`), diferentes dos locais. Depois:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+```
+
+O Caddy pede o certificado sozinho, desde que o domínio já aponte para a VM. Para conferir, abra `https://SEU-DOMINIO/actuator/health`, que deve responder `UP`.
+
+Para atualizar, `git pull` e o mesmo comando.
+
+## Cuidados
+
+- O cadastro não confirma o e-mail. Alguém pode usar o endereço de outra pessoa e fazer o sistema mandar alertas para ela, então numa demonstração pública vale acompanhar os envios.
+- A cota da brapi é uma só para todos os visitantes.
+- O banco fica num volume da VM, sem backup automático.
+- Não rode mais de uma instância da API: as conexões do WebSocket ficam na memória.
